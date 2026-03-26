@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICU Task Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --surface3: #243049;
+  --border: #2a3a52;
+  --accent: #00d4aa;
+  --accent2: #3b82f6;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --success: #10b981;
+  --purple: #8b5cf6;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans Hebrew', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* ── Login ── */
+#login-screen {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background: radial-gradient(ellipse at 30% 40%, #0d2640 0%, var(--bg) 60%),
+              radial-gradient(ellipse at 70% 70%, #0d1f30 0%, transparent 50%);
+}
+.login-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  padding:48px; width:440px; box-shadow: 0 0 80px rgba(0,212,170,0.06);
+}
+.login-logo { display:flex; align-items:center; gap:12px; margin-bottom:32px; }
+.login-logo-icon {
+  width:48px; height:48px; background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:12px; display:flex; align-items:center; justify-content:center;
+  font-size:24px;
+}
+.login-logo h1 { font-size:20px; font-weight:700; letter-spacing:-0.3px; }
+.login-logo p { font-size:12px; color:var(--text2); font-family:var(--mono); }
+.login-label { font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase;
+  letter-spacing:1px; margin-bottom:8px; }
+.login-select {
+  width:100%; padding:12px 16px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); font-family:var(--sans); font-size:14px;
+  margin-bottom:20px; cursor:pointer; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='%2364748b'%3E%3Cpath d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:12px center;
+}
+.login-select:focus { outline:none; border-color:var(--accent); }
+.btn-login {
+  width:100%; padding:14px; background:linear-gradient(135deg,var(--accent),#00b89a);
+  border:none; border-radius:8px; color:#0a0e1a; font-weight:700; font-size:15px;
+  cursor:pointer; transition:opacity 0.2s; font-family:var(--sans);
+}
+.btn-login:hover { opacity:0.9; }
+.role-badges { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:28px; }
+.role-badge {
+  font-size:10px; font-family:var(--mono); padding:4px 8px; border-radius:4px;
+  border:1px solid; cursor:pointer; transition:all 0.15s;
+}
+.role-badge.nurse { color:#60a5fa; border-color:#60a5fa33; background:#60a5fa11; }
+.role-badge.resident { color:#a78bfa; border-color:#a78bfa33; background:#a78bfa11; }
+.role-badge.specialist { color:#34d399; border-color:#34d39933; background:#34d39911; }
+.role-badge.manager { color:#fbbf24; border-color:#fbbf2433; background:#fbbf2411; }
+.role-badge.active { border-color:currentColor; background:color-mix(in srgb, currentColor 20%, transparent); }
+
+/* ── App Shell ── */
+#app { display:none; height:100vh; flex-direction:column; }
+#app.visible { display:flex; }
+
+/* ── Top Bar ── */
+.topbar {
+  height:56px; background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between; padding:0 24px;
+  flex-shrink:0; position:sticky; top:0; z-index:100;
+}
+.topbar-left { display:flex; align-items:center; gap:16px; }
+.topbar-logo {
+  display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px;
+}
+.topbar-logo span {
+  width:32px; height:32px; background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:16px;
+}
+.topbar-divider { width:1px; height:20px; background:var(--border); }
+.shift-badge {
+  font-size:11px; font-family:var(--mono); color:var(--accent); background:#00d4aa15;
+  border:1px solid #00d4aa33; padding:4px 10px; border-radius:20px;
+}
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.user-pill {
+  display:flex; align-items:center; gap:8px; background:var(--surface2);
+  border:1px solid var(--border); border-radius:20px; padding:6px 12px;
+  font-size:13px; cursor:pointer;
+}
+.user-avatar {
+  width:24px; height:24px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; font-size:11px; font-weight:700;
+}
+.perm-tag {
+  font-size:10px; font-family:var(--mono); padding:2px 6px; border-radius:4px;
+}
+
+/* ── Nav ── */
+.nav {
+  background:var(--surface); border-bottom:1px solid var(--border);
+  display:flex; padding:0 24px; gap:4px; flex-shrink:0;
+}
+.nav-btn {
+  padding:12px 18px; font-size:13px; font-weight:500; color:var(--text2);
+  cursor:pointer; border:none; background:none; font-family:var(--sans);
+  border-bottom:2px solid transparent; transition:all 0.15s; display:flex;
+  align-items:center; gap:8px; white-space:nowrap;
+}
+.nav-btn:hover { color:var(--text); }
+.nav-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+.nav-badge {
+  background:var(--danger); color:white; font-size:10px; font-weight:700;
+  padding:1px 6px; border-radius:10px; font-family:var(--mono);
+}
+
+/* ── Main ── */
+.main { flex:1; overflow-y:auto; padding:24px; }
+
+/* ── Cards / Stats ── */
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.stat-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:20px; position:relative; overflow:hidden;
+}
+.stat-card::before {
+  content:''; position:absolute; top:0; right:0; width:3px; height:100%;
+}
+.stat-card.teal::before { background:var(--accent); }
+.stat-card.blue::before { background:var(--accent2); }
+.stat-card.red::before { background:var(--danger); }
+.stat-card.amber::before { background:var(--warning); }
+.stat-label { font-size:11px; color:var(--text2); font-weight:500; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px; }
+.stat-value { font-size:32px; font-weight:700; font-family:var(--mono); }
+.stat-card.teal .stat-value { color:var(--accent); }
+.stat-card.blue .stat-value { color:var(--accent2); }
+.stat-card.red .stat-value { color:var(--danger); }
+.stat-card.amber .stat-value { color:var(--warning); }
+.stat-sub { font-size:11px; color:var(--text3); margin-top:4px; font-family:var(--mono); }
+
+/* ── Section Header ── */
+.section-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:16px; gap:12px; flex-wrap:wrap;
+}
+.section-title { font-size:16px; font-weight:600; }
+.filter-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+/* ── Filters ── */
+.filter-select, .filter-input {
+  padding:7px 12px; background:var(--surface); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); font-family:var(--sans); font-size:13px;
+  cursor:pointer;
+}
+.filter-select:focus, .filter-input:focus { outline:none; border-color:var(--accent); }
+
+/* ── Buttons ── */
+.btn {
+  padding:8px 16px; border-radius:8px; font-weight:600; font-size:13px;
+  cursor:pointer; border:none; font-family:var(--sans); transition:all 0.15s;
+  display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.btn-primary { background:var(--accent); color:#0a0e1a; }
+.btn-primary:hover { background:#00bfa0; }
+.btn-secondary {
+  background:var(--surface2); color:var(--text); border:1px solid var(--border);
+}
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-danger { background:#ef444422; color:var(--danger); border:1px solid #ef444444; }
+.btn-danger:hover { background:#ef444433; }
+.btn-success { background:#10b98122; color:var(--success); border:1px solid #10b98144; }
+.btn-success:hover { background:#10b98133; }
+.btn-warning { background:#f59e0b22; color:var(--warning); border:1px solid #f59e0b44; }
+.btn-sm { padding:5px 10px; font-size:12px; }
+.btn-icon { padding:7px; width:32px; height:32px; justify-content:center; }
+.btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+/* ── Table ── */
+.table-wrap {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  overflow:hidden;
+}
+table { width:100%; border-collapse:collapse; }
+thead { background:var(--surface2); }
+th {
+  padding:12px 16px; text-align:right; font-size:11px; font-weight:600;
+  color:var(--text2); text-transform:uppercase; letter-spacing:0.5px;
+  border-bottom:1px solid var(--border);
+}
+td {
+  padding:12px 16px; font-size:13px; border-bottom:1px solid #1a2235;
+  vertical-align:middle;
+}
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:#ffffff04; }
+.td-mono { font-family:var(--mono); font-size:12px; }
+
+/* ── Badges ── */
+.badge {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 8px; border-radius:20px; font-size:11px; font-weight:600;
+  font-family:var(--mono); white-space:nowrap;
+}
+.badge-pending { background:#f59e0b22; color:var(--warning); border:1px solid #f59e0b44; }
+.badge-in_progress { background:#3b82f622; color:var(--accent2); border:1px solid #3b82f644; }
+.badge-done { background:#10b98122; color:var(--success); border:1px solid #10b98144; }
+.badge-cancelled { background:#ef444422; color:var(--danger); border:1px solid #ef444444; }
+.badge-pending_approval { background:#8b5cf622; color:var(--purple); border:1px solid #8b5cf644; }
+.badge-new { background:#00d4aa22; color:var(--accent); border:1px solid #00d4aa44; }
+.badge-critical { background:#ef444422; color:var(--danger); border:1px solid #ef444433; }
+.badge-high { background:#f59e0b22; color:var(--warning); border:1px solid #f59e0b33; }
+.badge-medium { background:#3b82f622; color:var(--accent2); border:1px solid #3b82f633; }
+.badge-low { background:#64748b22; color:var(--text2); border:1px solid #64748b33; }
+.badge-active { background:#10b98122; color:var(--success); border:1px solid #10b98133; }
+.badge-discharged { background:#64748b22; color:var(--text2); border:1px solid #64748b33; }
+.badge-deceased { background:#ef444422; color:var(--danger); border:1px solid #ef444433; }
+.badge-dot::before { content:'●'; font-size:8px; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position:fixed; inset:0; background:#00000080; backdrop-filter:blur(4px);
+  z-index:1000; display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.2s;
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  width:520px; max-width:90vw; max-height:85vh; overflow-y:auto;
+  transform:scale(0.95); transition:transform 0.2s; box-shadow:0 24px 80px #00000060;
+}
+.modal-overlay.open .modal { transform:scale(1); }
+.modal.modal-lg { width:680px; }
+.modal-header {
+  padding:20px 24px 0; display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; background:var(--surface); z-index:1; padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.modal-title { font-size:16px; font-weight:700; }
+.modal-close {
+  width:32px; height:32px; border-radius:8px; background:var(--surface2);
+  border:1px solid var(--border); cursor:pointer; display:flex;
+  align-items:center; justify-content:center; color:var(--text2); font-size:18px;
+}
+.modal-close:hover { color:var(--text); }
+.modal-body { padding:24px; }
+.modal-footer {
+  padding:16px 24px; border-top:1px solid var(--border); display:flex;
+  gap:8px; justify-content:flex-end; position:sticky; bottom:0;
+  background:var(--surface);
+}
+
+/* ── Form ── */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-group.full { grid-column:1/-1; }
+.form-label {
+  font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+.form-input, .form-select, .form-textarea {
+  padding:10px 12px; background:var(--surface2); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); font-family:var(--sans); font-size:13px;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline:none; border-color:var(--accent);
+}
+.form-textarea { resize:vertical; min-height:80px; }
+.form-row { display:flex; gap:8px; align-items:center; }
+.form-toggle {
+  display:flex; align-items:center; gap:10px; padding:10px 12px;
+  background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+  cursor:pointer;
+}
+.toggle-switch {
+  width:36px; height:20px; background:var(--border); border-radius:10px;
+  position:relative; transition:background 0.2s; flex-shrink:0;
+}
+.toggle-switch.on { background:var(--accent); }
+.toggle-knob {
+  width:16px; height:16px; background:white; border-radius:50%;
+  position:absolute; top:2px; right:2px; transition:right 0.2s;
+}
+.toggle-switch.on .toggle-knob { right:18px; }
+.req-star { color:var(--danger); }
+
+/* ── Permission Banner ── */
+.perm-banner {
+  display:flex; align-items:center; gap:10px; padding:10px 14px;
+  background:#8b5cf611; border:1px solid #8b5cf633; border-radius:8px;
+  margin-bottom:16px; font-size:12px; color:var(--purple);
+}
+
+/* ── Approval cards ── */
+.approval-card {
+  background:var(--surface2); border:1px solid var(--border); border-radius:10px;
+  padding:16px; display:flex; align-items:flex-start; gap:12px;
+}
+.approval-icon {
+  width:40px; height:40px; border-radius:10px; background:#8b5cf622;
+  display:flex; align-items:center; justify-content:center; font-size:20px;
+  flex-shrink:0;
+}
+.approval-info { flex:1; }
+.approval-title { font-size:14px; font-weight:600; margin-bottom:4px; }
+.approval-meta { font-size:12px; color:var(--text2); line-height:1.6; }
+.approval-actions { display:flex; gap:8px; margin-top:12px; }
+
+/* ── Patient card ── */
+.patient-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.patient-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:20px; transition:border-color 0.15s;
+}
+.patient-card:hover { border-color:var(--border); }
+.patient-name { font-size:15px; font-weight:600; margin-bottom:4px; }
+.patient-meta { font-size:12px; color:var(--text2); line-height:1.8; font-family:var(--mono); }
+.patient-actions { display:flex; gap:6px; margin-top:14px; flex-wrap:wrap; }
+
+/* ── Staff grid ── */
+.staff-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.staff-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:16px; text-align:center;
+}
+.staff-avatar {
+  width:48px; height:48px; border-radius:50%; margin:0 auto 10px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; font-weight:700;
+}
+.staff-name { font-size:14px; font-weight:600; margin-bottom:2px; }
+.staff-role { font-size:11px; color:var(--text2); font-family:var(--mono); margin-bottom:8px; }
+
+/* ── Shift card ── */
+.shift-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:20px; margin-bottom:12px;
+}
+.shift-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.shift-title { font-size:15px; font-weight:600; }
+.shift-staff-list { display:flex; flex-wrap:wrap; gap:8px; }
+.shift-member {
+  display:flex; align-items:center; gap:6px; background:var(--surface2);
+  border:1px solid var(--border); padding:6px 10px; border-radius:8px; font-size:12px;
+}
+
+/* ── Toast ── */
+#toast-container { position:fixed; bottom:24px; left:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+.toast {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:12px 16px; font-size:13px; display:flex; align-items:center; gap:10px;
+  min-width:280px; box-shadow:0 8px 24px #00000040; animation:slideUp 0.25s ease;
+}
+.toast.success { border-color:#10b98144; }
+.toast.error { border-color:#ef444444; }
+.toast.warning { border-color:#f59e0b44; }
+@keyframes slideUp { from { transform:translateY(20px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+/* ── Empty state ── */
+.empty-state {
+  text-align:center; padding:60px 20px; color:var(--text3);
+}
+.empty-icon { font-size:48px; margin-bottom:16px; }
+.empty-text { font-size:15px; font-weight:500; margin-bottom:8px; color:var(--text2); }
+.empty-sub { font-size:13px; }
+
+/* ── Vitals inline ── */
+.vitals-row {
+  display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:16px;
+}
+.vital-input-wrap { display:flex; flex-direction:column; gap:4px; }
+.vital-label { font-size:10px; color:var(--text3); font-family:var(--mono); text-transform:uppercase; }
+
+/* ── Section tabs ── */
+.section-tabs { display:flex; gap:4px; background:var(--surface2); border-radius:10px; padding:4px; margin-bottom:16px; }
+.section-tab {
+  flex:1; padding:8px; text-align:center; font-size:12px; font-weight:500;
+  color:var(--text2); cursor:pointer; border-radius:7px; border:none;
+  background:none; font-family:var(--sans); transition:all 0.15s;
+}
+.section-tab.active { background:var(--surface); color:var(--text); box-shadow:0 1px 4px #00000040; }
+
+/* ── Separator ── */
+.sep { height:1px; background:var(--border); margin:16px 0; }
+.info-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:13px; border-bottom:1px solid #1a2235; }
+.info-row:last-child { border-bottom:none; }
+.info-key { color:var(--text2); }
+.info-val { font-family:var(--mono); font-size:12px; }
+
+@media(max-width:768px) {
+  .stats-grid { grid-template-columns:1fr 1fr; }
+  .patient-grid { grid-template-columns:1fr; }
+  .staff-grid { grid-template-columns:1fr 1fr; }
+  .form-grid { grid-template-columns:1fr; }
+  .vitals-row { grid-template-columns:1fr 1fr; }
+}
+
+/* ── Integration styles ── */
+.system-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:16px; cursor:pointer; transition:border-color 0.15s;
+}
+.system-card:hover { border-color:var(--accent); }
+.system-card.active { border-color:var(--accent); background:var(--surface2); }
+.system-icon { font-size:28px; margin-bottom:8px; }
+.system-name { font-size:12px; font-weight:700; margin-bottom:4px; }
+.system-count { font-size:22px; font-weight:700; font-family:var(--mono); }
+.system-sub { font-size:10px; color:var(--text3); font-family:var(--mono); }
+.system-status-dot {
+  width:8px; height:8px; border-radius:50%; display:inline-block; margin-left:4px;
+}
+.dot-online { background:var(--success); box-shadow:0 0 6px var(--success); }
+.dot-pending { background:var(--warning); }
+.dot-offline { background:var(--danger); }
+.log-entry {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:12px 14px; margin-bottom:8px; font-size:12px;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+.log-entry.success { border-color:#10b98133; }
+.log-entry.error { border-color:#ef444433; }
+.log-entry.pending { border-color:#f59e0b33; }
+.log-method { font-family:var(--mono); font-size:10px; font-weight:700; padding:2px 5px; border-radius:4px; }
+.method-post { background:#3b82f622; color:var(--accent2); }
+.method-patch { background:#f59e0b22; color:var(--warning); }
+.method-get { background:#10b98122; color:var(--success); }
+.log-path { font-family:var(--mono); font-size:11px; color:var(--text2); }
+.log-payload { font-family:var(--mono); font-size:11px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:8px; white-space:pre-wrap; word-break:break-all; max-height:120px; overflow-y:auto; color:var(--text2); }
+.log-response { font-family:var(--mono); font-size:11px; background:#10b98108; border:1px solid #10b98122; border-radius:6px; padding:8px; margin-top:6px; white-space:pre-wrap; word-break:break-all; max-height:100px; overflow-y:auto; color:var(--success); }
+.log-response.err { background:#ef444408; border-color:#ef444422; color:var(--danger); }
+.sync-pulse {
+  animation: pulse 1s ease-in-out;
+}
+@keyframes pulse {
+  0% { box-shadow:0 0 0 0 rgba(0,212,170,0.5); }
+  70% { box-shadow:0 0 0 12px rgba(0,212,170,0); }
+  100% { box-shadow:0 0 0 0 rgba(0,212,170,0); }
+}
+.db-table-wrap { border-radius:10px; overflow:hidden; border:1px solid var(--border); max-height:500px; overflow-y:auto; }
+.db-table-wrap table th { font-size:10px; padding:8px 10px; }
+.db-table-wrap table td { font-size:11px; padding:7px 10px; font-family:var(--mono); }
+.new-row { animation: highlight 2s ease; }
+@keyframes highlight {
+  0% { background:#00d4aa20; }
+  100% { background:transparent; }
+}
+
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══════════════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">🏥</div>
+      <div>
+        <h1>ICU Task Management</h1>
+        <p class="login-logo">v1.0 — Technical Spec Build</p>
+      </div>
+    </div>
+
+    <div class="login-label">בחר תפקיד</div>
+    <div class="role-badges" id="role-badges">
+      <span class="role-badge nurse" data-role="NURSE">NURSE</span>
+      <span class="role-badge resident" data-role="DOCTOR_RESIDENT">DOCTOR_RESIDENT</span>
+      <span class="role-badge specialist" data-role="DOCTOR_SPECIALIST">DOCTOR_SPECIALIST</span>
+      <span class="role-badge manager" data-role="SHIFT_MANAGER">SHIFT_MANAGER</span>
+    </div>
+
+    <div class="login-label">שם משתמש</div>
+    <select class="login-select" id="login-user-select">
+      <option value="">— בחר משתמש —</option>
+    </select>
+
+    <button class="btn-login" id="btn-login">כניסה למערכת →</button>
+  </div>
+</div>
+
+<!-- ══ APP ══════════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo"><span>🏥</span> ICU TMS</div>
+      <div class="topbar-divider"></div>
+      <div class="shift-badge" id="active-shift-badge">משמרת בוקר | 07:00–15:00</div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-pill" id="user-pill">
+        <div class="user-avatar" id="user-avatar-top" style="background:#00d4aa22;color:var(--accent)"></div>
+        <span id="user-name-top" style="font-size:13px"></span>
+        <span class="perm-tag" id="perm-tag-top" style="background:#8b5cf622;color:#8b5cf6"></span>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">יציאה</button>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="switchTab('dashboard',this)">📊 דשבורד</button>
+    <button class="nav-btn" data-tab="tasks" onclick="switchTab('tasks',this)">
+      📋 משימות <span class="nav-badge" id="pending-badge">0</span>
+    </button>
+    <button class="nav-btn" data-tab="patients" onclick="switchTab('patients',this)">👤 מטופלים</button>
+    <button class="nav-btn" data-tab="approvals" onclick="switchTab('approvals',this)">
+      🔐 אישורים <span class="nav-badge" id="approvals-badge" style="background:var(--purple)">0</span>
+    </button>
+    <button class="nav-btn" data-tab="shifts" onclick="switchTab('shifts',this)">🕐 משמרות</button>
+    <button class="nav-btn" data-tab="staff" onclick="switchTab('staff',this)">👨‍⚕️ צוות</button>
+    <button class="nav-btn" data-tab="integrations" onclick="switchTab('integrations',this)">🔗 אינטגרציות <span class="nav-badge" id="sync-badge" style="background:var(--accent);color:#0a0e1a">0</span></button>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="tab-dashboard">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+          <div class="section-header"><span class="section-title">⚡ משימות דחופות</span></div>
+          <div id="urgent-tasks-list"></div>
+        </div>
+        <div>
+          <div class="section-header"><span class="section-title">⏳ ממתינות לאישור</span></div>
+          <div id="pending-approval-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TASKS ── -->
+    <div id="tab-tasks" style="display:none">
+      <div class="section-header">
+        <span class="section-title">📋 ניהול משימות</span>
+        <div class="filter-row">
+          <select class="filter-select" id="filter-status" onchange="renderTasks()">
+            <option value="ALL">כל הסטטוסים</option>
+            <option value="NEW">NEW</option>
+            <option value="PENDING_APPROVAL">PENDING_APPROVAL</option>
+            <option value="ASSIGNED">ASSIGNED</option>
+            <option value="IN_PROGRESS">IN_PROGRESS</option>
+            <option value="DONE">DONE</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+          <select class="filter-select" id="filter-priority" onchange="renderTasks()">
+            <option value="ALL">כל העדיפויות</option>
+            <option value="CRITICAL">CRITICAL</option>
+            <option value="HIGH">HIGH</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="LOW">LOW</option>
+          </select>
+          <select class="filter-select" id="filter-type" onchange="renderTasks()">
+            <option value="ALL">כל הסוגים</option>
+            <option value="MEDICATION">MEDICATION</option>
+            <option value="VITAL_SIGNS">VITAL_SIGNS</option>
+            <option value="BLOOD_TEST">BLOOD_TEST</option>
+            <option value="ECG">ECG</option>
+            <option value="PROCEDURE">PROCEDURE</option>
+            <option value="CONSULTATION">CONSULTATION</option>
+          </select>
+          <button class="btn btn-primary" onclick="openModal('modal-create-task')">+ משימה חדשה</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>מזהה</th><th>מטופל / מיטה</th><th>סוג</th><th>עדיפות</th>
+          <th>סטטוס</th><th>מוקצה ל</th><th>שעת יעד</th><th>פעולות</th>
+        </tr></thead>
+        <tbody id="tasks-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- ── PATIENTS ── -->
+    <div id="tab-patients" style="display:none">
+      <div class="section-header">
+        <span class="section-title">👤 מטופלים מאושפזים</span>
+        <div class="filter-row">
+          <input class="filter-input" placeholder="🔍 חיפוש לפי שם או ת.ז" id="patient-search" oninput="renderPatients()">
+          <button class="btn btn-primary" id="btn-admit" onclick="openModal('modal-admit')">+ קבלת מטופל</button>
+        </div>
+      </div>
+      <div class="patient-grid" id="patients-grid"></div>
+    </div>
+
+    <!-- ── APPROVALS ── -->
+    <div id="tab-approvals" style="display:none">
+      <div class="section-header">
+        <span class="section-title">🔐 בקשות ממתינות לאישור</span>
+      </div>
+      <div id="approvals-list"></div>
+    </div>
+
+    <!-- ── SHIFTS ── -->
+    <div id="tab-shifts" style="display:none">
+      <div class="section-header">
+        <span class="section-title">🕐 משמרות</span>
+        <button class="btn btn-primary" id="btn-create-shift" onclick="openModal('modal-create-shift')">+ משמרת חדשה</button>
+      </div>
+      <div id="shifts-list"></div>
+    </div>
+
+    <!-- ── STAFF ── -->
+    <div id="tab-staff" style="display:none">
+      <div class="section-header">
+        <span class="section-title">👨‍⚕️ צוות</span>
+        <button class="btn btn-primary" id="btn-add-staff" onclick="openModal('modal-add-staff')">+ הוסף איש צוות</button>
+      </div>
+      <div class="staff-grid" id="staff-grid"></div>
+    </div>
+
+
+    <!-- ── INTEGRATIONS ── -->
+    <div id="tab-integrations" style="display:none">
+      <div class="section-header">
+        <span class="section-title">🔗 ניטור אינטגרציות — מסדי נתונים חיצוניים</span>
+        <div class="filter-row">
+          <select class="filter-select" id="int-filter-system" onchange="renderIntegrations()">
+            <option value="ALL">כל המערכות</option>
+            <option value="EMR">EMR — תיק רפואי</option>
+            <option value="BILLING">מערכת התחשבנות</option>
+            <option value="APPOINTMENTS">זימון תורים</option>
+            <option value="ATTENDANCE">מערכת נוכחות</option>
+            <option value="MOH">משרד הבריאות</option>
+          </select>
+          <select class="filter-select" id="int-filter-status" onchange="renderIntegrations()">
+            <option value="ALL">כל הסטטוסים</option>
+            <option value="SUCCESS">SUCCESS</option>
+            <option value="PENDING">PENDING</option>
+            <option value="FAILED">FAILED</option>
+          </select>
+          <button class="btn btn-secondary" onclick="clearIntegrationLog()">🗑 נקה לוג</button>
+        </div>
+      </div>
+
+      <!-- System cards grid -->
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px" id="system-cards-grid"></div>
+
+      <!-- Split view: Integration log + DB tables -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+        <!-- Log panel -->
+        <div>
+          <div class="section-header"><span class="section-title" style="font-size:14px">📡 לוג API calls</span></div>
+          <div id="integration-log" style="max-height:600px;overflow-y:auto"></div>
+        </div>
+
+        <!-- DB tables panel -->
+        <div>
+          <div class="section-header">
+            <span class="section-title" style="font-size:14px">🗄️ טבלאות מסד נתונים</span>
+            <select class="filter-select" id="db-table-select" onchange="renderDbTable()">
+              <optgroup label="── מערכת ניהול משימות (שלנו) ──">
+                <option value="our_tasks">Task</option>
+                <option value="our_admissions">Admission</option>
+                <option value="our_vitals">VitalSigns</option>
+                <option value="our_approvals">TaskAssignmentRequest</option>
+                <option value="our_patients">Patient</option>
+                <option value="our_staff">Staff</option>
+              </optgroup>
+              <optgroup label="── EMR — תיק רפואי ──">
+                <option value="emr_admissions">EMR.Admissions</option>
+                <option value="emr_vitals">EMR.VitalSigns</option>
+                <option value="emr_patients">EMR.Patients</option>
+              </optgroup>
+              <optgroup label="── מערכת התחשבנות ──">
+                <option value="billing_actions">Billing.Actions</option>
+              </optgroup>
+              <optgroup label="── זימון תורים ──">
+                <option value="appt_discharges">Appointments.DischargeNotifications</option>
+                <option value="appt_followups">Appointments.FollowUps</option>
+              </optgroup>
+              <optgroup label="── מערכת נוכחות ──">
+                <option value="att_shifts">Attendance.Shifts</option>
+              </optgroup>
+              <optgroup label="── משרד הבריאות ──">
+                <option value="moh_reports">MOH.AnnualReports</option>
+              </optgroup>
+            </select>
+          </div>
+          <div id="db-table-content"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ══ MODALS ══════════════════════════════════════════════════ -->
+
+<!-- Create Task -->
+<div class="modal-overlay" id="modal-create-task">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📋 משימה חדשה</span>
+      <button class="modal-close" onclick="closeModal('modal-create-task')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label">מטופל <span class="req-star">*</span></label>
+          <select class="form-select" id="task-admission" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">סוג משימה <span class="req-star">*</span></label>
+          <select class="form-select" id="task-type" required>
+            <option value="MEDICATION">💊 MEDICATION</option>
+            <option value="VITAL_SIGNS">📊 VITAL_SIGNS</option>
+            <option value="BLOOD_TEST">🔬 BLOOD_TEST</option>
+            <option value="ECG">❤️ ECG</option>
+            <option value="PROCEDURE">🏥 PROCEDURE</option>
+            <option value="CONSULTATION">👨‍⚕️ CONSULTATION</option>
+            <option value="OTHER">📝 OTHER</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">עדיפות <span class="req-star">*</span></label>
+          <select class="form-select" id="task-priority" required>
+            <option value="LOW">LOW</option>
+            <option value="MEDIUM">MEDIUM</option>
+            <option value="HIGH" selected>HIGH</option>
+            <option value="CRITICAL">🔴 CRITICAL</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">הוקצה ל <span class="req-star">*</span></label>
+          <select class="form-select" id="task-assigned" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">שעת יעד <span class="req-star">*</span></label>
+          <input type="datetime-local" class="form-input" id="task-due">
+        </div>
+        <div class="form-group">
+          <label class="form-label">דורש אישור</label>
+          <div class="form-toggle" onclick="toggleField('task-approval')">
+            <div class="toggle-switch" id="task-approval-toggle"></div>
+            <span id="task-approval-label" style="font-size:13px;color:var(--text2)">לא נדרש אישור</span>
+            <input type="hidden" id="task-approval" value="false">
+          </div>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">הערות</label>
+          <textarea class="form-textarea" id="task-notes" placeholder="הנחיות נוספות..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-create-task')">ביטול</button>
+      <button class="btn btn-primary" onclick="apiCreateTask()">שמור משימה</button>
+    </div>
+  </div>
+</div>
+
+<!-- Update Task Status (mini modal) -->
+<div class="modal-overlay" id="modal-update-status">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🔄 עדכון סטטוס</span>
+      <button class="modal-close" onclick="closeModal('modal-update-status')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="status-perm-banner" class="perm-banner" style="display:none">
+        ⚠️ רק DOCTOR_SPECIALIST / SHIFT_MANAGER יכולים לסגור משימה.
+      </div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label class="form-label">סטטוס חדש</label>
+        <select class="form-select" id="new-status">
+          <option value="IN_PROGRESS">▶ IN_PROGRESS</option>
+          <option value="DONE">✓ DONE</option>
+          <option value="CANCELLED">✗ CANCELLED</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">הערת סגירה</label>
+        <textarea class="form-textarea" id="completion-notes" placeholder="תיאור מה בוצע..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-update-status')">ביטול</button>
+      <button class="btn btn-primary" onclick="apiUpdateStatus()">עדכן</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admit Patient -->
+<div class="modal-overlay" id="modal-admit">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">🛏 קבלת מטופל חדש</span>
+      <button class="modal-close" onclick="closeModal('modal-admit')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="admit-perm-banner" class="perm-banner" style="display:none">
+        🔒 רק SHIFT_MANAGER רשאי לקבל מטופל. [403 Forbidden]
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">שם פרטי <span class="req-star">*</span></label>
+          <input class="form-input" id="admit-first" placeholder="משה">
+        </div>
+        <div class="form-group">
+          <label class="form-label">שם משפחה <span class="req-star">*</span></label>
+          <input class="form-input" id="admit-last" placeholder="כהן">
+        </div>
+        <div class="form-group">
+          <label class="form-label">ת.ז <span class="req-star">*</span></label>
+          <input class="form-input" id="admit-id" placeholder="123456789" maxlength="9">
+        </div>
+        <div class="form-group">
+          <label class="form-label">תאריך לידה <span class="req-star">*</span></label>
+          <input type="date" class="form-input" id="admit-birth">
+        </div>
+        <div class="form-group">
+          <label class="form-label">מין <span class="req-star">*</span></label>
+          <select class="form-select" id="admit-gender">
+            <option value="M">זכר</option>
+            <option value="F">נקבה</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">מיטה <span class="req-star">*</span></label>
+          <input class="form-input" id="admit-bed" placeholder="12B">
+        </div>
+        <div class="form-group">
+          <label class="form-label">מחלקה</label>
+          <select class="form-select" id="admit-ward">
+            <option value="1">טיפול נמרץ כללי</option>
+            <option value="2">טיפול נמרץ כירורגי</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">רופא קולט <span class="req-star">*</span></label>
+          <select class="form-select" id="admit-doctor"></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-admit')">ביטול</button>
+      <button class="btn btn-primary" id="btn-admit-submit" onclick="apiAdmitPatient()">קבל מטופל</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Vital Signs -->
+<div class="modal-overlay" id="modal-vitals">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">📊 הוספת מדדים</span>
+      <button class="modal-close" onclick="closeModal('modal-vitals')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="vitals-patient-info" style="margin-bottom:16px"></div>
+      <div class="vitals-row">
+        <div class="vital-input-wrap">
+          <span class="vital-label">חום °C</span>
+          <input type="number" class="form-input" id="v-temp" placeholder="38.2" step="0.1" min="35" max="42">
+        </div>
+        <div class="vital-input-wrap">
+          <span class="vital-label">משקל kg</span>
+          <input type="number" class="form-input" id="v-weight" placeholder="82.5" step="0.1">
+        </div>
+        <div class="vital-input-wrap">
+          <span class="vital-label">גובה cm</span>
+          <input type="number" class="form-input" id="v-height" placeholder="175">
+        </div>
+        <div class="vital-input-wrap">
+          <span class="vital-label">ל"ד SYS</span>
+          <input type="number" class="form-input" id="v-bp-sys" placeholder="130">
+        </div>
+        <div class="vital-input-wrap">
+          <span class="vital-label">ל"ד DIA</span>
+          <input type="number" class="form-input" id="v-bp-dia" placeholder="85">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">הערות</label>
+        <textarea class="form-textarea" id="v-notes" placeholder="הערות חופשיות..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-vitals')">ביטול</button>
+      <button class="btn btn-primary" onclick="apiAddVitals()">שמור מדדים</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vitals History -->
+<div class="modal-overlay" id="modal-vitals-history">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">📈 היסטוריית מדדים</span>
+      <button class="modal-close" onclick="closeModal('modal-vitals-history')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="vitals-history-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Discharge Patient -->
+<div class="modal-overlay" id="modal-discharge">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🚪 שחרור מטופל</span>
+      <button class="modal-close" onclick="closeModal('modal-discharge')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="discharge-perm-banner" class="perm-banner" style="display:none">
+        🔒 רק SHIFT_MANAGER רשאי לשחרר מטופל. [403 Forbidden]
+      </div>
+      <div id="discharge-patient-info" style="margin-bottom:16px"></div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label class="form-label">האם נדרש תור מעקב?</label>
+        <div class="form-toggle" onclick="toggleField('discharge-followup')">
+          <div class="toggle-switch" id="discharge-followup-toggle"></div>
+          <span id="discharge-followup-label" style="font-size:13px;color:var(--text2)">לא נדרש</span>
+          <input type="hidden" id="discharge-followup" value="false">
+        </div>
+      </div>
+      <div id="followup-fields" style="display:none">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">התמחות לתור</label>
+            <input class="form-input" id="followup-spec" placeholder="CARDIOLOGY">
+          </div>
+          <div class="form-group">
+            <label class="form-label">דחיפות</label>
+            <select class="form-select" id="followup-urgency">
+              <option value="ROUTINE">ROUTINE</option>
+              <option value="URGENT">URGENT</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">הנחיות לתור</label>
+            <textarea class="form-textarea" id="followup-notes" placeholder="בדיקות נדרשות..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-discharge')">ביטול</button>
+      <button class="btn btn-danger" id="btn-discharge-submit" onclick="apiDischarge()">אישור שחרור</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Shift -->
+<div class="modal-overlay" id="modal-create-shift">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🕐 משמרת חדשה</span>
+      <button class="modal-close" onclick="closeModal('modal-create-shift')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="shift-perm-banner" class="perm-banner" style="display:none">
+        🔒 רק SHIFT_MANAGER רשאי ליצור משמרות. [403 Forbidden]
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">סוג משמרת</label>
+          <select class="form-select" id="shift-type">
+            <option value="MORNING">MORNING — 07:00–15:00</option>
+            <option value="AFTERNOON">AFTERNOON — 15:00–23:00</option>
+            <option value="NIGHT">NIGHT — 23:00–07:00</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">מחלקה</label>
+          <select class="form-select" id="shift-ward">
+            <option value="1">טיפול נמרץ כללי</option>
+            <option value="2">טיפול נמרץ כירורגי</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">תחילת משמרת</label>
+          <input type="datetime-local" class="form-input" id="shift-start">
+        </div>
+        <div class="form-group">
+          <label class="form-label">סיום משמרת</label>
+          <input type="datetime-local" class="form-input" id="shift-end">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-create-shift')">ביטול</button>
+      <button class="btn btn-primary" id="btn-shift-submit" onclick="apiCreateShift()">צור משמרת</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Staff -->
+<div class="modal-overlay" id="modal-add-staff">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">👨‍⚕️ הוסף איש צוות</span>
+      <button class="modal-close" onclick="closeModal('modal-add-staff')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="staff-perm-banner" class="perm-banner" style="display:none">
+        🔒 רק SHIFT_MANAGER (permissionLevel=MANAGER) רשאי להוסיף איש צוות. [403 Forbidden]
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">שם פרטי <span class="req-star">*</span></label>
+          <input class="form-input" id="staff-first" placeholder="שם פרטי">
+        </div>
+        <div class="form-group">
+          <label class="form-label">שם משפחה <span class="req-star">*</span></label>
+          <input class="form-input" id="staff-last" placeholder="שם משפחה">
+        </div>
+        <div class="form-group">
+          <label class="form-label">תפקיד <span class="req-star">*</span></label>
+          <select class="form-select" id="staff-role">
+            <option value="NURSE">NURSE</option>
+            <option value="DOCTOR_RESIDENT">DOCTOR_RESIDENT</option>
+            <option value="DOCTOR_SPECIALIST">DOCTOR_SPECIALIST</option>
+            <option value="SHIFT_MANAGER">SHIFT_MANAGER</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">רמת הרשאה <span class="req-star">*</span></label>
+          <select class="form-select" id="staff-perm">
+            <option value="BASIC">BASIC</option>
+            <option value="ADVANCED">ADVANCED</option>
+            <option value="MANAGER">MANAGER</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">התמחות</label>
+          <input class="form-input" id="staff-specialty" placeholder="טיפול נמרץ">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-staff')">ביטול</button>
+      <button class="btn btn-primary" id="btn-staff-submit" onclick="apiAddStaff()">הוסף</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// DATA STORE — matches ERD tables
+// ═══════════════════════════════════════════════════════════
+const DB = {
+  staff: [
+    { staffId:1, firstName:'רונית', lastName:'כהן', role:'SHIFT_MANAGER', specialty:'טיפול נמרץ', permissionLevel:'MANAGER', activeTasks:0 },
+    { staffId:2, firstName:'דוד', lastName:'לוי', role:'DOCTOR_SPECIALIST', specialty:'טיפול נמרץ', permissionLevel:'ADVANCED', activeTasks:0 },
+    { staffId:3, firstName:'מיכל', lastName:'ברק', role:'NURSE', specialty:'טיפול נמרץ', permissionLevel:'BASIC', activeTasks:2 },
+    { staffId:4, firstName:'יוסי', lastName:'אברהם', role:'DOCTOR_RESIDENT', specialty:'רפואה פנימית', permissionLevel:'BASIC', activeTasks:1 },
+    { staffId:5, firstName:'שרה', lastName:'כהן', role:'NURSE', specialty:'טיפול נמרץ', permissionLevel:'BASIC', activeTasks:1 },
+  ],
+  wards: [
+    { wardId:1, wardName:'טיפול נמרץ כללי', wardCode:'ICU-01', totalBeds:16 },
+    { wardId:2, wardName:'טיפול נמרץ כירורגי', wardCode:'ICU-02', totalBeds:16 },
+  ],
+  zones: [
+    { zoneId:1, wardId:1, zoneName:'אזור A', bedCount:8 },
+    { zoneId:2, wardId:1, zoneName:'אזור B', bedCount:8 },
+    { zoneId:3, wardId:2, zoneName:'אזור C', bedCount:8 },
+  ],
+  patients: [
+    { patientId:1, idNumber:'123456789', firstName:'משה', lastName:'כהן', birthDate:'1964-05-20', gender:'M', externalEmrId:'EMR-TLV-20250301-001' },
+    { patientId:2, idNumber:'987654321', firstName:'רחל', lastName:'לוי', birthDate:'1977-09-15', gender:'F', externalEmrId:'EMR-TLV-20250301-002' },
+    { patientId:3, idNumber:'456789123', firstName:'יוסף', lastName:'אברהם', birthDate:'1954-02-28', gender:'M', externalEmrId:'EMR-TLV-20250228-003' },
+  ],
+  admissions: [
+    { admissionId:1, admissionNumber:'ADM-2025-00305', patientId:1, wardId:1, zoneId:1, admittingDoctorId:1, bedNumber:'12B', admissionDate:'2025-03-01T08:00:00Z', dischargeDate:null, status:'ACTIVE', externalEmrId:'EMR-TLV-20250301-001' },
+    { admissionId:2, admissionNumber:'ADM-2025-00306', patientId:2, wardId:1, zoneId:2, admittingDoctorId:2, bedNumber:'07A', admissionDate:'2025-03-01T14:30:00Z', dischargeDate:null, status:'ACTIVE', externalEmrId:'EMR-TLV-20250301-002' },
+    { admissionId:3, admissionNumber:'ADM-2025-00307', patientId:3, wardId:2, zoneId:3, admittingDoctorId:1, bedNumber:'03C', admissionDate:'2025-02-28T19:45:00Z', dischargeDate:null, status:'ACTIVE', externalEmrId:'EMR-TLV-20250228-003' },
+  ],
+  vitalSigns: [
+    { vitalId:1, admissionId:1, measuredBy:3, temperature:38.2, weight:82.5, height:175, bloodPressureSys:130, bloodPressureDia:85, measuredAt:'2025-03-15T08:00:00Z', notes:'' },
+    { vitalId:2, admissionId:1, measuredBy:3, temperature:37.8, weight:82.5, height:175, bloodPressureSys:125, bloodPressureDia:80, measuredAt:'2025-03-15T14:00:00Z', notes:'שיפור במצב הכללי' },
+    { vitalId:3, admissionId:2, measuredBy:5, temperature:36.9, weight:65.0, height:162, bloodPressureSys:118, bloodPressureDia:75, measuredAt:'2025-03-15T09:00:00Z', notes:'' },
+  ],
+  tasks: [
+    { taskId:1001, admissionId:1, shiftId:1, assignedTo:3, createdBy:2, taskType:'MEDICATION', priority:'HIGH', status:'PENDING_APPROVAL', requiresApproval:true, dueTime:'2025-03-15T10:00:00Z', notes:'מתן אינסולין לאחר ארוחת בוקר', createdAt:'2025-03-15T07:30:00Z', completedAt:null },
+    { taskId:1002, admissionId:1, shiftId:1, assignedTo:3, createdBy:4, taskType:'VITAL_SIGNS', priority:'MEDIUM', status:'IN_PROGRESS', requiresApproval:false, dueTime:'2025-03-15T09:00:00Z', notes:'', createdAt:'2025-03-15T07:15:00Z', completedAt:null },
+    { taskId:1003, admissionId:2, shiftId:1, assignedTo:5, createdBy:2, taskType:'BLOOD_TEST', priority:'HIGH', status:'NEW', requiresApproval:true, dueTime:'2025-03-15T11:00:00Z', notes:'ספירת דם מלאה', createdAt:'2025-03-15T07:45:00Z', completedAt:null },
+    { taskId:1004, admissionId:3, shiftId:1, assignedTo:4, createdBy:1, taskType:'PROCEDURE', priority:'MEDIUM', status:'ASSIGNED', requiresApproval:false, dueTime:'2025-03-15T13:00:00Z', notes:'', createdAt:'2025-03-15T08:00:00Z', completedAt:null },
+    { taskId:1005, admissionId:1, shiftId:1, assignedTo:3, createdBy:2, taskType:'ECG', priority:'CRITICAL', status:'PENDING_APPROVAL', requiresApproval:true, dueTime:'2025-03-15T08:30:00Z', notes:'דחוף — תלונות על כאבים בחזה', createdAt:'2025-03-15T08:00:00Z', completedAt:null },
+  ],
+  taskApprovalRequests: [
+    { requestId:1, taskId:1001, requestedDoctor:4, approvedDoctor:null, status:'PENDING_APPROVAL', managerNotes:'', requestedAt:'2025-03-15T07:31:00Z', respondedAt:null },
+    { requestId:2, taskId:1003, requestedDoctor:4, approvedDoctor:null, status:'PENDING_APPROVAL', managerNotes:'', requestedAt:'2025-03-15T07:46:00Z', respondedAt:null },
+    { requestId:3, taskId:1005, requestedDoctor:4, approvedDoctor:null, status:'PENDING_APPROVAL', managerNotes:'', requestedAt:'2025-03-15T08:01:00Z', respondedAt:null },
+  ],
+  shifts: [
+    { shiftId:1, wardId:1, shiftType:'MORNING', startTime:'2025-03-15T07:00:00Z', endTime:'2025-03-15T15:00:00Z', status:'ACTIVE' },
+    { shiftId:2, wardId:2, shiftType:'MORNING', startTime:'2025-03-15T07:00:00Z', endTime:'2025-03-15T15:00:00Z', status:'ACTIVE' },
+  ],
+  shiftStaff: [
+    { id:1, shiftId:1, staffId:1, zoneId:null, isManager:true, checkIn:'2025-03-15T07:00:00Z' },
+    { id:2, shiftId:1, staffId:2, zoneId:1, isManager:false, checkIn:'2025-03-15T07:05:00Z' },
+    { id:3, shiftId:1, staffId:3, zoneId:1, isManager:false, checkIn:'2025-03-15T07:02:00Z' },
+    { id:4, shiftId:1, staffId:4, zoneId:2, isManager:false, checkIn:'2025-03-15T07:10:00Z' },
+    { id:5, shiftId:1, staffId:5, zoneId:2, isManager:false, checkIn:'2025-03-15T07:03:00Z' },
+  ],
+  nextId: { task:1006, admission:308, patient:4, vital:4, request:4, shift:3, staff:6 },
+};
+
+// ═══════════════════════════════════════════════════════════
+// AUTH STATE
+// ═══════════════════════════════════════════════════════════
+let currentUser = null;
+let selectedRole = 'SHIFT_MANAGER';
+let currentAdmissionId = null; // for vitals/discharge modals
+let currentTaskId = null; // for status update
+
+// Role → permission level mapping
+const ROLE_PERM = {
+  'NURSE': 'BASIC',
+  'DOCTOR_RESIDENT': 'BASIC',
+  'DOCTOR_SPECIALIST': 'ADVANCED',
+  'SHIFT_MANAGER': 'MANAGER'
+};
+
+const ROLE_COLORS = {
+  'NURSE': '#60a5fa',
+  'DOCTOR_RESIDENT': '#a78bfa',
+  'DOCTOR_SPECIALIST': '#34d399',
+  'SHIFT_MANAGER': '#fbbf24'
+};
+const ROLE_BG = {
+  'NURSE': '#60a5fa22',
+  'DOCTOR_RESIDENT': '#a78bfa22',
+  'DOCTOR_SPECIALIST': '#34d39922',
+  'SHIFT_MANAGER': '#fbbf2422'
+};
+
+// Permission checks (from spec)
+function canClose(user) { return user.role === 'DOCTOR_SPECIALIST' || user.role === 'SHIFT_MANAGER'; }
+function canApprove(user) { return user.role === 'DOCTOR_SPECIALIST' || user.role === 'SHIFT_MANAGER'; }
+function canAdmit(user) { return user.role === 'SHIFT_MANAGER'; }
+function canDischarge(user) { return user.role === 'SHIFT_MANAGER'; }
+function canAddStaff(user) { return user.role === 'SHIFT_MANAGER'; }
+function canCreateShift(user) { return user.role === 'SHIFT_MANAGER'; }
+
+// ═══════════════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════════════
+function initLogin() {
+  // Role badge selection
+  document.querySelectorAll('.role-badge').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.role-badge').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      selectedRole = b.dataset.role;
+      updateUserSelect();
+    });
+  });
+  // Default
+  document.querySelector('[data-role="SHIFT_MANAGER"]').classList.add('active');
+  updateUserSelect();
+
+  document.getElementById('btn-login').addEventListener('click', doLogin);
+}
+
+function updateUserSelect() {
+  const sel = document.getElementById('login-user-select');
+  const matching = DB.staff.filter(s => s.role === selectedRole);
+  sel.innerHTML = '<option value="">— בחר משתמש —</option>' +
+    matching.map(s => `<option value="${s.staffId}">${s.firstName} ${s.lastName}</option>`).join('');
+  if (matching.length) sel.value = matching[0].staffId;
+}
+
+function doLogin() {
+  const uid = parseInt(document.getElementById('login-user-select').value);
+  if (!uid) { showToast('בחר משתמש', 'warning'); return; }
+  currentUser = DB.staff.find(s => s.staffId === uid);
+  currentUser.permissionLevel = ROLE_PERM[currentUser.role];
+
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+
+  // Update topbar
+  document.getElementById('user-name-top').textContent = `${currentUser.firstName} ${currentUser.lastName}`;
+  document.getElementById('user-avatar-top').textContent = currentUser.firstName[0] + currentUser.lastName[0];
+  document.getElementById('user-avatar-top').style.background = ROLE_BG[currentUser.role];
+  document.getElementById('user-avatar-top').style.color = ROLE_COLORS[currentUser.role];
+  document.getElementById('perm-tag-top').textContent = currentUser.role;
+  document.getElementById('perm-tag-top').style.color = ROLE_COLORS[currentUser.role];
+  document.getElementById('perm-tag-top').style.background = ROLE_BG[currentUser.role];
+
+  renderAll();
+  switchTab('dashboard', document.querySelector('[data-tab="dashboard"]'));
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.style.display = 'none');
+  const el = document.getElementById('tab-' + tabId);
+  if (el) el.style.display = '';
+  if (tabId === 'tasks') renderTasks();
+  if (tabId === 'patients') renderPatients();
+  if (tabId === 'approvals') renderApprovals();
+  if (tabId === 'shifts') renderShifts();
+  if (tabId === 'staff') renderStaff();
+  if (tabId === 'dashboard') renderDashboard();
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════
+function renderAll() {
+  updateBadges();
+  renderDashboard();
+  populateModalSelects();
+}
+
+function updateBadges() {
+  const pendingTasks = DB.tasks.filter(t => ['NEW','PENDING_APPROVAL','ASSIGNED','IN_PROGRESS'].includes(t.status)).length;
+  document.getElementById('pending-badge').textContent = pendingTasks;
+  const pendingApprovals = DB.taskApprovalRequests.filter(r => r.status === 'PENDING_APPROVAL').length;
+  document.getElementById('approvals-badge').textContent = pendingApprovals;
+}
+
+function populateModalSelects() {
+  // Admissions for task modal
+  const admSel = document.getElementById('task-admission');
+  admSel.innerHTML = DB.admissions.filter(a => a.status === 'ACTIVE').map(a => {
+    const p = DB.patients.find(x => x.patientId === a.patientId);
+    return `<option value="${a.admissionId}">${p.firstName} ${p.lastName} — מיטה ${a.bedNumber}</option>`;
+  }).join('');
+
+  // Staff for task modal
+  const staffSel = document.getElementById('task-assigned');
+  const shiftStaffIds = DB.shiftStaff.filter(s => s.shiftId === 1).map(s => s.staffId);
+  const shiftStaff = DB.staff.filter(s => shiftStaffIds.includes(s.staffId));
+  staffSel.innerHTML = shiftStaff.map(s =>
+    `<option value="${s.staffId}">${s.firstName} ${s.lastName} — ${s.role}</option>`
+  ).join('');
+
+  // Doctors for admit modal
+  const docSel = document.getElementById('admit-doctor');
+  const docs = DB.staff.filter(s => s.role.startsWith('DOCTOR') || s.role === 'SHIFT_MANAGER');
+  docSel.innerHTML = docs.map(s => `<option value="${s.staffId}">${s.firstName} ${s.lastName}</option>`).join('');
+
+  // Set default due time
+  const now = new Date();
+  now.setHours(now.getHours() + 2);
+  document.getElementById('task-due').value = now.toISOString().slice(0,16);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════
+function renderDashboard() {
+  const activeAdmissions = DB.admissions.filter(a => a.status === 'ACTIVE').length;
+  const pendingTasks = DB.tasks.filter(t => ['NEW','PENDING_APPROVAL','ASSIGNED'].includes(t.status)).length;
+  const criticalTasks = DB.tasks.filter(t => t.priority === 'CRITICAL' && t.status !== 'DONE' && t.status !== 'CANCELLED').length;
+  const doneTasks = DB.tasks.filter(t => t.status === 'DONE').length;
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card teal">
+      <div class="stat-label">מטופלים מאושפזים</div>
+      <div class="stat-value">${activeAdmissions}</div>
+      <div class="stat-sub">מתוך ${DB.wards.reduce((s,w)=>s+w.totalBeds,0)} מיטות</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">משימות ממתינות</div>
+      <div class="stat-value">${pendingTasks}</div>
+      <div class="stat-sub">מתוך ${DB.tasks.length} סך הכל</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">משימות קריטיות</div>
+      <div class="stat-value">${criticalTasks}</div>
+      <div class="stat-sub">דורשות טיפול מיידי</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">הושלמו היום</div>
+      <div class="stat-value">${doneTasks}</div>
+      <div class="stat-sub">משימות סגורות</div>
+    </div>
+  `;
+
+  // Urgent tasks
+  const urgent = DB.tasks.filter(t => (t.priority === 'CRITICAL' || t.priority === 'HIGH') && t.status !== 'DONE' && t.status !== 'CANCELLED').slice(0,5);
+  document.getElementById('urgent-tasks-list').innerHTML = urgent.length ? urgent.map(t => {
+    const adm = DB.admissions.find(a => a.admissionId === t.admissionId);
+    const p = DB.patients.find(x => x.patientId === adm?.patientId);
+    const staff = DB.staff.find(s => s.staffId === t.assignedTo);
+    return `<div class="approval-card" style="margin-bottom:8px">
+      <div class="approval-icon">${taskIcon(t.taskType)}</div>
+      <div class="approval-info">
+        <div class="approval-title">${t.taskType} <span class="badge badge-${t.priority.toLowerCase()}">${t.priority}</span></div>
+        <div class="approval-meta">${p?.firstName} ${p?.lastName} • מיטה ${adm?.bedNumber}<br>${staff?.firstName} ${staff?.lastName} • ${formatTime(t.dueTime)}</div>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">אין משימות דחופות</div></div>';
+
+  // Pending approvals
+  const approvals = DB.taskApprovalRequests.filter(r => r.status === 'PENDING_APPROVAL').slice(0,5);
+  document.getElementById('pending-approval-list').innerHTML = approvals.length ? approvals.map(r => {
+    const t = DB.tasks.find(x => x.taskId === r.taskId);
+    const adm = DB.admissions.find(a => a.admissionId === t?.admissionId);
+    const p = DB.patients.find(x => x.patientId === adm?.patientId);
+    return `<div class="approval-card" style="margin-bottom:8px">
+      <div class="approval-icon">🔐</div>
+      <div class="approval-info">
+        <div class="approval-title">${t?.taskType} — ממתין לאישור</div>
+        <div class="approval-meta">${p?.firstName} ${p?.lastName} • ${formatTime(r.requestedAt)}</div>
+        ${canApprove(currentUser) ? `<div class="approval-actions">
+          <button class="btn btn-success btn-sm" onclick="quickApprove(${r.requestId},'APPROVE')">✓ אשר</button>
+          <button class="btn btn-danger btn-sm" onclick="quickApprove(${r.requestId},'REJECT')">✗ דחה</button>
+        </div>` : '<div style="font-size:11px;color:var(--text3);margin-top:6px">אין הרשאה לאשר</div>'}
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">אין בקשות ממתינות</div></div>';
+}
+
+// ═══════════════════════════════════════════════════════════
+// TASKS — A9 (GET) + A2 (UPDATE STATUS)
+// ═══════════════════════════════════════════════════════════
+function renderTasks() {
+  const statusF = document.getElementById('filter-status').value;
+  const priorityF = document.getElementById('filter-priority').value;
+  const typeF = document.getElementById('filter-type').value;
+
+  // A9: scope filtered by role
+  let tasks = DB.tasks.filter(t => {
+    if (currentUser.permissionLevel === 'BASIC') {
+      return t.assignedTo === currentUser.staffId || t.createdBy === currentUser.staffId;
+    }
+    return true; // ADVANCED/MANAGER see all
+  });
+
+  if (statusF !== 'ALL') tasks = tasks.filter(t => t.status === statusF);
+  if (priorityF !== 'ALL') tasks = tasks.filter(t => t.priority === priorityF);
+  if (typeF !== 'ALL') tasks = tasks.filter(t => t.taskType === typeF);
+
+  const tbody = document.getElementById('tasks-tbody');
+  if (!tasks.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">אין משימות</div></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = tasks.map(t => {
+    const adm = DB.admissions.find(a => a.admissionId === t.admissionId);
+    const p = DB.patients.find(x => x.patientId === adm?.patientId);
+    const staff = DB.staff.find(s => s.staffId === t.assignedTo);
+
+    const canStart = !['DONE','CANCELLED'].includes(t.status);
+    const canDone = canClose(currentUser) && t.status === 'IN_PROGRESS';
+    const canCancel = canClose(currentUser) && !['DONE','CANCELLED'].includes(t.status);
+
+    return `<tr>
+      <td class="td-mono" style="color:var(--text3)">#${t.taskId}</td>
+      <td>
+        <div style="font-weight:600;font-size:13px">${p?.firstName} ${p?.lastName}</div>
+        <div style="font-size:11px;color:var(--text2);font-family:var(--mono)">מיטה ${adm?.bedNumber}</div>
+      </td>
+      <td>
+        <span style="font-size:16px">${taskIcon(t.taskType)}</span>
+        <span style="font-size:12px;margin-right:4px;font-family:var(--mono)">${t.taskType}</span>
+        ${t.requiresApproval ? '<span style="font-size:10px;color:var(--purple)">🔐</span>' : ''}
+      </td>
+      <td><span class="badge badge-${t.priority.toLowerCase()}">${t.priority}</span></td>
+      <td><span class="badge badge-${t.status.toLowerCase().replace('_','-')}">${t.status}</span></td>
+      <td>
+        <div style="font-size:13px">${staff?.firstName} ${staff?.lastName}</div>
+        <div style="font-size:11px;color:var(--text2);font-family:var(--mono)">${staff?.role}</div>
+      </td>
+      <td class="td-mono" style="font-size:12px">${formatTime(t.dueTime)}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          ${canStart && t.status !== 'IN_PROGRESS' && t.status !== 'PENDING_APPROVAL'
+            ? `<button class="btn btn-warning btn-sm" onclick="openUpdateStatus(${t.taskId},'IN_PROGRESS')">▶ התחל</button>` : ''}
+          ${canDone ? `<button class="btn btn-success btn-sm" onclick="openUpdateStatus(${t.taskId},'DONE')">✓ סגור</button>` : ''}
+          ${canCancel ? `<button class="btn btn-danger btn-sm" onclick="openUpdateStatus(${t.taskId},'CANCEL')">✗</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openUpdateStatus(taskId, hint) {
+  currentTaskId = taskId;
+  const t = DB.tasks.find(x => x.taskId === taskId);
+  const sel = document.getElementById('new-status');
+  sel.value = hint === 'CANCEL' ? 'CANCELLED' : hint || 'IN_PROGRESS';
+
+  // Show permission warning if trying to close without rights
+  const banner = document.getElementById('status-perm-banner');
+  if (!canClose(currentUser)) {
+    banner.style.display = 'flex';
+    // Restrict select options
+    sel.innerHTML = '<option value="IN_PROGRESS">▶ IN_PROGRESS</option>';
+  } else {
+    banner.style.display = 'none';
+    sel.innerHTML = `
+      <option value="IN_PROGRESS">▶ IN_PROGRESS</option>
+      <option value="DONE">✓ DONE</option>
+      <option value="CANCELLED">✗ CANCELLED</option>
+    `;
+    sel.value = hint === 'CANCEL' ? 'CANCELLED' : hint || 'IN_PROGRESS';
+  }
+  openModal('modal-update-status');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PATIENTS
+// ═══════════════════════════════════════════════════════════
+function renderPatients() {
+  // Permission check for admit button
+  const btnAdmit = document.getElementById('btn-admit');
+  if (btnAdmit) btnAdmit.style.opacity = canAdmit(currentUser) ? '1' : '0.4';
+
+  const search = document.getElementById('patient-search')?.value.toLowerCase() || '';
+  const active = DB.admissions.filter(a => a.status === 'ACTIVE');
+
+  const filtered = active.filter(a => {
+    const p = DB.patients.find(x => x.patientId === a.patientId);
+    const full = `${p.firstName} ${p.lastName} ${p.idNumber}`.toLowerCase();
+    return full.includes(search);
+  });
+
+  const grid = document.getElementById('patients-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">👤</div><div class="empty-text">אין מטופלים מאושפזים</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(a => {
+    const p = DB.patients.find(x => x.patientId === a.patientId);
+    const doc = DB.staff.find(s => s.staffId === a.admittingDoctorId);
+    const ward = DB.wards.find(w => w.wardId === a.wardId);
+    const taskCount = DB.tasks.filter(t => t.admissionId === a.admissionId && !['DONE','CANCELLED'].includes(t.status)).length;
+    const vitals = DB.vitalSigns.filter(v => v.admissionId === a.admissionId).sort((x,y) => new Date(y.measuredAt) - new Date(x.measuredAt));
+    const lastVital = vitals[0];
+
+    return `<div class="patient-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <div>
+          <div class="patient-name">${p.firstName} ${p.lastName}</div>
+          <span class="badge badge-active">מאושפז</span>
+        </div>
+        <div style="text-align:left;font-family:var(--mono);font-size:11px;color:var(--text3)">
+          מיטה<br><span style="font-size:18px;font-weight:700;color:var(--text2)">${a.bedNumber}</span>
+        </div>
+      </div>
+      <div class="patient-meta">
+        ת.ז: ${p.idNumber}<br>
+        גיל: ${calcAge(p.birthDate)} • ${p.gender === 'M' ? 'זכר' : 'נקבה'}<br>
+        מחלקה: ${ward?.wardName}<br>
+        רופא: ${doc?.firstName} ${doc?.lastName}<br>
+        קבלה: ${formatDate(a.admissionDate)}<br>
+        משימות פעילות: <span style="color:${taskCount>0?'var(--warning)':'var(--success)'};font-weight:600">${taskCount}</span>
+        ${lastVital ? `<br>מדד אחרון: 🌡️${lastVital.temperature}° | 💉${lastVital.bloodPressureSys}/${lastVital.bloodPressureDia}` : ''}
+      </div>
+      <div class="patient-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openVitals(${a.admissionId})">📊 מדדים</button>
+        <button class="btn btn-secondary btn-sm" onclick="openVitalsHistory(${a.admissionId})">📈 היסטוריה</button>
+        <button class="btn btn-danger btn-sm" ${!canDischarge(currentUser)?'disabled title="נדרש SHIFT_MANAGER"':''} onclick="openDischarge(${a.admissionId})">🚪 שחרר</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// APPROVALS — A3
+// ═══════════════════════════════════════════════════════════
+function renderApprovals() {
+  const pending = DB.taskApprovalRequests.filter(r => r.status === 'PENDING_APPROVAL');
+  const resolved = DB.taskApprovalRequests.filter(r => r.status !== 'PENDING_APPROVAL');
+
+  const container = document.getElementById('approvals-list');
+  if (!canApprove(currentUser)) {
+    container.innerHTML = `<div class="perm-banner">🔒 רק DOCTOR_SPECIALIST / SHIFT_MANAGER יכולים לאשר בקשות. [403 Forbidden]</div>
+      ${pending.map(r => renderApprovalCard(r, false)).join('')}`;
+    return;
+  }
+  container.innerHTML = (pending.length ? pending.map(r => renderApprovalCard(r, true)).join('') :
+    '<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">אין בקשות ממתינות</div></div>') +
+    (resolved.length ? `<div class="sep"></div><div class="section-title" style="margin-bottom:12px;font-size:14px;color:var(--text2)">היסטוריה</div>` +
+      resolved.map(r => renderApprovalCard(r, false)).join('') : '');
+}
+
+function renderApprovalCard(r, canAct) {
+  const t = DB.tasks.find(x => x.taskId === r.taskId);
+  const adm = DB.admissions.find(a => a.admissionId === t?.admissionId);
+  const p = DB.patients.find(x => x.patientId === adm?.patientId);
+  const requestor = DB.staff.find(s => s.staffId === r.requestedDoctor);
+
+  const statusBadge = r.status === 'PENDING_APPROVAL'
+    ? '<span class="badge badge-pending_approval">PENDING</span>'
+    : r.status === 'APPROVED'
+    ? '<span class="badge badge-done">APPROVED</span>'
+    : '<span class="badge badge-cancelled">REJECTED</span>';
+
+  return `<div class="approval-card" style="margin-bottom:12px">
+    <div class="approval-icon">${taskIcon(t?.taskType)}</div>
+    <div class="approval-info" style="flex:1">
+      <div class="approval-title">
+        ${t?.taskType} ${statusBadge}
+        ${t?.priority ? `<span class="badge badge-${t.priority.toLowerCase()}">${t.priority}</span>` : ''}
+      </div>
+      <div class="approval-meta">
+        מטופל: ${p?.firstName} ${p?.lastName} • מיטה ${adm?.bedNumber}<br>
+        בוקש ע"י: ${requestor?.firstName} ${requestor?.lastName} (${requestor?.role})<br>
+        ${t?.notes ? `הערות: ${t.notes}<br>` : ''}
+        זמן: ${formatTime(r.requestedAt)}
+        ${r.managerNotes ? `<br>תשובת מנהל: ${r.managerNotes}` : ''}
+      </div>
+      ${canAct ? `<div class="approval-actions">
+        <button class="btn btn-success btn-sm" onclick="quickApprove(${r.requestId},'APPROVE')">✓ אשר</button>
+        <button class="btn btn-danger btn-sm" onclick="quickApprove(${r.requestId},'REJECT')">✗ דחה</button>
+        <button class="btn btn-secondary btn-sm" onclick="quickApprove(${r.requestId},'DELEGATE')">↩ העבר</button>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SHIFTS
+// ═══════════════════════════════════════════════════════════
+function renderShifts() {
+  const btn = document.getElementById('btn-create-shift');
+  if (!canCreateShift(currentUser)) {
+    btn.disabled = true; btn.title = 'נדרש SHIFT_MANAGER';
+  } else { btn.disabled = false; }
+
+  const container = document.getElementById('shifts-list');
+  container.innerHTML = DB.shifts.map(sh => {
+    const ward = DB.wards.find(w => w.wardId === sh.wardId);
+    const members = DB.shiftStaff.filter(s => s.shiftId === sh.shiftId)
+      .map(s => ({ ...DB.staff.find(x => x.staffId === s.staffId), ...s }));
+
+    return `<div class="shift-card">
+      <div class="shift-header">
+        <div>
+          <div class="shift-title">${shiftEmoji(sh.shiftType)} ${sh.shiftType} — ${ward?.wardName}</div>
+          <div style="font-size:12px;color:var(--text2);font-family:var(--mono)">${formatTime(sh.startTime)} → ${formatTime(sh.endTime)}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="badge badge-${sh.status.toLowerCase()}">${sh.status}</span>
+          <span style="font-size:12px;color:var(--text2)">${members.length} איש צוות</span>
+        </div>
+      </div>
+      <div class="shift-staff-list">
+        ${members.map(m => `<div class="shift-member">
+          <div style="width:24px;height:24px;border-radius:50%;background:${ROLE_BG[m.role]};color:${ROLE_COLORS[m.role]};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700">${m.firstName[0]}${m.lastName[0]}</div>
+          <span>${m.firstName} ${m.lastName}</span>
+          ${m.isManager ? '<span style="color:var(--warning);font-size:10px">👑</span>' : ''}
+          <span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${m.role.replace('DOCTOR_','').replace('_MANAGER','-MGR')}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// STAFF
+// ═══════════════════════════════════════════════════════════
+function renderStaff() {
+  const btn = document.getElementById('btn-add-staff');
+  if (!canAddStaff(currentUser)) {
+    btn.disabled = true; btn.title = 'נדרש SHIFT_MANAGER';
+  } else { btn.disabled = false; }
+
+  document.getElementById('staff-grid').innerHTML = DB.staff.map(s => {
+    const activeTasks = DB.tasks.filter(t => t.assignedTo === s.staffId && !['DONE','CANCELLED'].includes(t.status)).length;
+    return `<div class="staff-card">
+      <div class="staff-avatar" style="background:${ROLE_BG[s.role]};color:${ROLE_COLORS[s.role]}">
+        ${s.firstName[0]}${s.lastName[0]}
+      </div>
+      <div class="staff-name">${s.firstName} ${s.lastName}</div>
+      <div class="staff-role">${s.role}</div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span class="badge" style="background:${ROLE_BG[s.role]}22;color:${ROLE_COLORS[s.role]};border-color:${ROLE_COLORS[s.role]}44;margin:0 auto">${s.permissionLevel}</span>
+        <span style="font-size:11px;color:var(--text2)">${s.specialty}</span>
+        <span style="font-size:11px;color:${activeTasks>0?'var(--warning)':'var(--text3)'};font-family:var(--mono)">${activeTasks} משימות פעילות</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+// API FUNCTIONS — A1-A8
+// ═══════════════════════════════════════════════════════════
+
+// A1 — Create Task
+function apiCreateTask() {
+  const admissionId = parseInt(document.getElementById('task-admission').value);
+  const taskType = document.getElementById('task-type').value;
+  const priority = document.getElementById('task-priority').value;
+  const assignedTo = parseInt(document.getElementById('task-assigned').value);
+  const dueTime = document.getElementById('task-due').value;
+  const notes = document.getElementById('task-notes').value;
+  const requiresApproval = document.getElementById('task-approval').value === 'true';
+
+  if (!admissionId || !assignedTo || !dueTime) {
+    showToast('400 — Missing required field', 'error'); return;
+  }
+
+  const taskId = DB.nextId.task++;
+  const newTask = {
+    taskId, admissionId, shiftId:1, assignedTo, createdBy:currentUser.staffId,
+    taskType, priority, requiresApproval,
+    status: requiresApproval ? 'PENDING_APPROVAL' : 'NEW',
+    dueTime: new Date(dueTime).toISOString(), notes,
+    createdAt: new Date().toISOString(), completedAt: null
+  };
+  DB.tasks.push(newTask);
+
+  if (requiresApproval) {
+    DB.taskApprovalRequests.push({
+      requestId: DB.nextId.request++, taskId,
+      requestedDoctor: currentUser.staffId, approvedDoctor: null,
+      status: 'PENDING_APPROVAL', managerNotes: '',
+      requestedAt: new Date().toISOString(), respondedAt: null
+    });
+  }
+
+  closeModal('modal-create-task');
+  showToast(`✅ 200 — Task #${taskId} created (status: ${newTask.status})`, 'success');
+  updateBadges(); renderTasks(); renderDashboard();
+}
+
+// A2 — Update Task Status
+function apiUpdateStatus() {
+  const newStatus = document.getElementById('new-status').value;
+  const notes = document.getElementById('completion-notes').value;
+
+  if ((newStatus === 'DONE' || newStatus === 'CANCELLED') && !canClose(currentUser)) {
+    showToast('403 — Only DOCTOR_SPECIALIST / SHIFT_MANAGER can close tasks', 'error'); return;
+  }
+
+  const t = DB.tasks.find(x => x.taskId === currentTaskId);
+  if (!t) { showToast('404 — Task not found', 'error'); return; }
+  if (['DONE','CANCELLED'].includes(t.status)) {
+    showToast('409 — Task already in terminal state', 'error'); return;
+  }
+
+  const prev = t.status;
+  t.status = newStatus;
+  if (newStatus === 'DONE') t.completedAt = new Date().toISOString();
+
+  closeModal('modal-update-status');
+  document.getElementById('completion-notes').value = '';
+  showToast(`✅ 200 — Task #${t.taskId}: ${prev} → ${newStatus}`, 'success');
+  updateBadges(); renderTasks(); renderDashboard();
+}
+
+// A3 — Approve/Reject
+function quickApprove(requestId, action) {
+  if (!canApprove(currentUser)) {
+    showToast('403 — Only DOCTOR_SPECIALIST / SHIFT_MANAGER can approve', 'error'); return;
+  }
+  const r = DB.taskApprovalRequests.find(x => x.requestId === requestId);
+  if (!r) return;
+  const t = DB.tasks.find(x => x.taskId === r.taskId);
+
+  r.status = action === 'APPROVE' ? 'APPROVED' : action === 'REJECT' ? 'REJECTED' : 'DELEGATED';
+  r.approvedDoctor = currentUser.staffId;
+  r.respondedAt = new Date().toISOString();
+
+  if (action === 'APPROVE' && t) t.status = 'ASSIGNED';
+  else if (action === 'REJECT' && t) t.status = 'PENDING'; // stays open
+
+  const msg = action === 'APPROVE' ? '✅ 200 — Approved → Task ASSIGNED' :
+              action === 'REJECT' ? '🔴 200 — Rejected → Task PENDING' : '↩ 200 — Delegated';
+  showToast(msg, action === 'APPROVE' ? 'success' : 'warning');
+  updateBadges(); renderApprovals(); renderDashboard();
+}
+
+// A4 — Add Vital Signs
+function apiAddVitals() {
+  const temp = parseFloat(document.getElementById('v-temp').value) || null;
+  const weight = parseFloat(document.getElementById('v-weight').value) || null;
+  const height = parseFloat(document.getElementById('v-height').value) || null;
+  const bpSys = parseInt(document.getElementById('v-bp-sys').value) || null;
+  const bpDia = parseInt(document.getElementById('v-bp-dia').value) || null;
+  const notes = document.getElementById('v-notes').value;
+
+  if (!temp && !weight && !height && !bpSys) {
+    showToast('400 — At least one vital sign required', 'error'); return;
+  }
+  if (temp && (temp < 35 || temp > 42)) {
+    showToast('422 — Temperature value out of valid range', 'error'); return;
+  }
+
+  const vitalId = DB.nextId.vital++;
+  DB.vitalSigns.push({
+    vitalId, admissionId: currentAdmissionId,
+    measuredBy: currentUser.staffId,
+    temperature: temp, weight, height,
+    bloodPressureSys: bpSys, bloodPressureDia: bpDia,
+    measuredAt: new Date().toISOString(), notes,
+    syncStatus: 'EMR_PENDING'
+  });
+
+  closeModal('modal-vitals');
+  ['v-temp','v-weight','v-height','v-bp-sys','v-bp-dia','v-notes'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  showToast(`✅ 200 — VitalSigns #${vitalId} saved (syncStatus: EMR_PENDING)`, 'success');
+  renderPatients();
+}
+
+// A5 — Admit Patient
+function apiAdmitPatient() {
+  if (!canAdmit(currentUser)) {
+    showToast('403 — Only SHIFT_MANAGER can admit patients', 'error'); return;
+  }
+  const firstName = document.getElementById('admit-first').value.trim();
+  const lastName = document.getElementById('admit-last').value.trim();
+  const idNumber = document.getElementById('admit-id').value.trim();
+  const birthDate = document.getElementById('admit-birth').value;
+  const gender = document.getElementById('admit-gender').value;
+  const bed = document.getElementById('admit-bed').value.trim();
+  const wardId = parseInt(document.getElementById('admit-ward').value);
+  const doctorId = parseInt(document.getElementById('admit-doctor').value);
+
+  if (!firstName || !lastName || !idNumber || !birthDate || !bed) {
+    showToast('400 — Missing required field', 'error'); return;
+  }
+
+  // Check if patient exists
+  let patient = DB.patients.find(p => p.idNumber === idNumber);
+  const isNew = !patient;
+  if (!patient) {
+    patient = { patientId: DB.nextId.patient++, idNumber, firstName, lastName, birthDate, gender, externalEmrId: `EMR-LOCAL-${Date.now()}` };
+    DB.patients.push(patient);
+  }
+
+  // Check for duplicate active admission
+  const existingActive = DB.admissions.find(a => a.patientId === patient.patientId && a.status === 'ACTIVE');
+  if (existingActive) { showToast('409 — Patient already has an ACTIVE admission', 'error'); return; }
+
+  const admissionId = DB.nextId.admission++;
+  const admissionNumber = `ADM-2025-0${admissionId.toString().padStart(3,'0')}`;
+  DB.admissions.push({
+    admissionId, admissionNumber, patientId: patient.patientId,
+    wardId, zoneId: null, admittingDoctorId: doctorId,
+    bedNumber: bed, admissionDate: new Date().toISOString(),
+    dischargeDate: null, status: 'ACTIVE',
+    externalEmrId: patient.externalEmrId
+  });
+
+  closeModal('modal-admit');
+  ['admit-first','admit-last','admit-id','admit-bed'].forEach(id => document.getElementById(id).value = '');
+  showToast(`✅ 200 — ${admissionNumber} created | patientIsNew: ${isNew}`, 'success');
+  renderPatients(); renderDashboard(); populateModalSelects();
+}
+
+// A6 — Discharge
+function openDischarge(admissionId) {
+  if (!canDischarge(currentUser)) {
+    showToast('403 — Only SHIFT_MANAGER can discharge patients', 'error'); return;
+  }
+  currentAdmissionId = admissionId;
+  const adm = DB.admissions.find(a => a.admissionId === admissionId);
+  const p = DB.patients.find(x => x.patientId === adm?.patientId);
+  document.getElementById('discharge-patient-info').innerHTML = `
+    <div class="info-row"><span class="info-key">מטופל</span><span class="info-val">${p?.firstName} ${p?.lastName}</span></div>
+    <div class="info-row"><span class="info-key">מיטה</span><span class="info-val">${adm?.bedNumber}</span></div>
+    <div class="info-row"><span class="info-key">קבלה</span><span class="info-val">${adm?.admissionNumber}</span></div>
+  `;
+  openModal('modal-discharge');
+}
+
+function apiDischarge() {
+  if (!canDischarge(currentUser)) { showToast('403 — Forbidden', 'error'); return; }
+  const adm = DB.admissions.find(a => a.admissionId === currentAdmissionId);
+  if (!adm) return;
+
+  adm.status = 'DISCHARGED';
+  adm.dischargeDate = new Date().toISOString();
+
+  // Cancel open tasks
+  const openTasks = DB.tasks.filter(t => t.admissionId === currentAdmissionId && !['DONE','CANCELLED'].includes(t.status));
+  openTasks.forEach(t => t.status = 'CANCELLED');
+
+  closeModal('modal-discharge');
+  document.getElementById('discharge-followup').value = 'false';
+  document.getElementById('discharge-followup-toggle').classList.remove('on');
+  document.getElementById('followup-fields').style.display = 'none';
+  showToast(`✅ 200 — ${adm.admissionNumber} discharged | ${openTasks.length} tasks cancelled | emrSyncStatus: SENT | appointmentsSyncStatus: SENT`, 'success');
+  renderPatients(); renderDashboard(); updateBadges();
+}
+
+// A7 — Create Shift
+function apiCreateShift() {
+  if (!canCreateShift(currentUser)) {
+    showToast('403 — Only SHIFT_MANAGER can create shifts', 'error'); return;
+  }
+  const shiftType = document.getElementById('shift-type').value;
+  const wardId = parseInt(document.getElementById('shift-ward').value);
+  const start = document.getElementById('shift-start').value;
+  const end = document.getElementById('shift-end').value;
+
+  if (!start || !end) { showToast('400 — Missing start or end time', 'error'); return; }
+  if (new Date(start) >= new Date(end)) { showToast('400 — startTime must be before endTime', 'error'); return; }
+
+  const dup = DB.shifts.find(s => s.wardId === wardId && s.shiftType === shiftType &&
+    new Date(s.startTime).toDateString() === new Date(start).toDateString());
+  if (dup) { showToast('409 — Shift already exists for this ward, date, and type', 'error'); return; }
+
+  const shiftId = DB.nextId.shift++;
+  DB.shifts.push({ shiftId, wardId, shiftType, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(), status: 'UPCOMING' });
+
+  closeModal('modal-create-shift');
+  showToast(`✅ 200 — Shift #${shiftId} created (${shiftType}) | staffAutoAssigned: false`, 'success');
+  renderShifts();
+}
+
+// A8 — Add Staff
+function apiAddStaff() {
+  if (!canAddStaff(currentUser)) {
+    showToast('403 — Only SHIFT_MANAGER (permissionLevel=MANAGER) can add staff', 'error'); return;
+  }
+  const firstName = document.getElementById('staff-first').value.trim();
+  const lastName = document.getElementById('staff-last').value.trim();
+  const role = document.getElementById('staff-role').value;
+  const specialty = document.getElementById('staff-specialty').value.trim();
+  const permissionLevel = document.getElementById('staff-perm').value;
+
+  if (!firstName || !lastName) { showToast('400 — Missing required field', 'error'); return; }
+
+  const staffId = DB.nextId.staff++;
+  DB.staff.push({ staffId, firstName, lastName, role, specialty: specialty || 'כללי', permissionLevel, activeTasks: 0 });
+
+  closeModal('modal-add-staff');
+  ['staff-first','staff-last','staff-specialty'].forEach(id => document.getElementById(id).value = '');
+  showToast(`✅ 200 — Staff #${staffId} ${firstName} ${lastName} (${role}) added`, 'success');
+  renderStaff(); populateModalSelects();
+}
+
+// ═══════════════════════════════════════════════════════════
+// VITALS MODALS
+// ═══════════════════════════════════════════════════════════
+function openVitals(admissionId) {
+  currentAdmissionId = admissionId;
+  const adm = DB.admissions.find(a => a.admissionId === admissionId);
+  const p = DB.patients.find(x => x.patientId === adm?.patientId);
+  document.getElementById('vitals-patient-info').innerHTML = `
+    <div style="font-weight:600;margin-bottom:4px">${p?.firstName} ${p?.lastName}</div>
+    <div style="font-size:12px;color:var(--text2);font-family:var(--mono)">${adm?.admissionNumber} | מיטה ${adm?.bedNumber}</div>
+  `;
+  openModal('modal-vitals');
+}
+
+function openVitalsHistory(admissionId) {
+  const vitals = DB.vitalSigns.filter(v => v.admissionId === admissionId)
+    .sort((a,b) => new Date(b.measuredAt) - new Date(a.measuredAt));
+  const adm = DB.admissions.find(a => a.admissionId === admissionId);
+  const p = DB.patients.find(x => x.patientId === adm?.patientId);
+
+  document.getElementById('vitals-history-content').innerHTML = `
+    <div style="font-weight:600;margin-bottom:16px">${p?.firstName} ${p?.lastName} — ${vitals.length} מדידות</div>
+    ${vitals.length ? `<div class="table-wrap"><table>
+      <thead><tr><th>זמן</th><th>חום</th><th>משקל</th><th>גובה</th><th>ל"ד</th><th>מדד ע"י</th></tr></thead>
+      <tbody>${vitals.map(v => {
+        const s = DB.staff.find(x => x.staffId === v.measuredBy);
+        return `<tr>
+          <td class="td-mono">${formatTime(v.measuredAt)}</td>
+          <td class="td-mono">${v.temperature ? `${v.temperature}°C` : '—'}</td>
+          <td class="td-mono">${v.weight ? `${v.weight}kg` : '—'}</td>
+          <td class="td-mono">${v.height ? `${v.height}cm` : '—'}</td>
+          <td class="td-mono">${v.bloodPressureSys ? `${v.bloodPressureSys}/${v.bloodPressureDia}` : '—'}</td>
+          <td>${s?.firstName} ${s?.lastName}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table></div>` : '<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">אין מדדים</div></div>'}
+  `;
+  openModal('modal-vitals-history');
+}
+
+// ═══════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+
+  // Show/hide permission banners
+  if (id === 'modal-admit') {
+    const b = document.getElementById('admit-perm-banner');
+    b.style.display = !canAdmit(currentUser) ? 'flex' : 'none';
+    document.getElementById('btn-admit-submit').disabled = !canAdmit(currentUser);
+  }
+  if (id === 'modal-discharge') {
+    document.getElementById('discharge-perm-banner').style.display = !canDischarge(currentUser) ? 'flex' : 'none';
+    document.getElementById('btn-discharge-submit').disabled = !canDischarge(currentUser);
+  }
+  if (id === 'modal-create-shift') {
+    document.getElementById('shift-perm-banner').style.display = !canCreateShift(currentUser) ? 'flex' : 'none';
+    document.getElementById('btn-shift-submit').disabled = !canCreateShift(currentUser);
+    // Set default times
+    const now = new Date(); now.setMinutes(0,0,0);
+    document.getElementById('shift-start').value = now.toISOString().slice(0,16);
+    const end = new Date(now.getTime() + 8*3600000);
+    document.getElementById('shift-end').value = end.toISOString().slice(0,16);
+  }
+  if (id === 'modal-add-staff') {
+    document.getElementById('staff-perm-banner').style.display = !canAddStaff(currentUser) ? 'flex' : 'none';
+    document.getElementById('btn-staff-submit').disabled = !canAddStaff(currentUser);
+  }
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeModal(o.id); });
+});
+
+// Toggle
+function toggleField(id) {
+  const input = document.getElementById(id);
+  const toggle = document.getElementById(id + '-toggle');
+  const label = document.getElementById(id + '-label');
+  const isOn = input.value === 'true';
+  input.value = (!isOn).toString();
+  toggle.classList.toggle('on', !isOn);
+
+  if (id === 'task-approval') {
+    label.textContent = !isOn ? 'נדרש אישור מנהל' : 'לא נדרש אישור';
+    label.style.color = !isOn ? 'var(--accent)' : 'var(--text2)';
+  }
+  if (id === 'discharge-followup') {
+    label.textContent = !isOn ? 'נדרש תור מעקב' : 'לא נדרש';
+    label.style.color = !isOn ? 'var(--accent)' : 'var(--text2)';
+    document.getElementById('followup-fields').style.display = !isOn ? '' : 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════
+function showToast(msg, type='success') {
+  const icon = type==='success'?'✅':type==='error'?'❌':'⚠️';
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function taskIcon(type) {
+  const icons = { MEDICATION:'💊', VITAL_SIGNS:'📊', BLOOD_TEST:'🔬', ECG:'❤️', PROCEDURE:'🏥', CONSULTATION:'👨‍⚕️', OTHER:'📝' };
+  return icons[type] || '📝';
+}
+function shiftEmoji(type) {
+  return { MORNING:'☀️', AFTERNOON:'🌇', NIGHT:'🌙' }[type] || '🕐';
+}
+function formatTime(iso) {
+  if (!iso) return '—';
+  try { return new Date(iso).toLocaleString('he-IL', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); }
+  catch { return iso; }
+}
+function formatDate(iso) {
+  if (!iso) return '—';
+  try { return new Date(iso).toLocaleDateString('he-IL'); }
+  catch { return iso; }
+}
+function calcAge(birthDate) {
+  if (!birthDate) return '?';
+  const diff = Date.now() - new Date(birthDate).getTime();
+  return Math.floor(diff / (365.25 * 24 * 3600 * 1000));
+}
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════
+// EXTERNAL SYSTEM DATABASES (simulated from spec B1-B6)
+// ═══════════════════════════════════════════════════════════
+const EXT = {
+  // B1 — EMR
+  emr_admissions: [],
+  emr_vitals: [],
+  emr_patients: [],
+
+  // B4 — Billing
+  billing_actions: [],
+
+  // B5 — Appointments
+  appt_discharges: [],
+  appt_followups: [],
+
+  // B6 — Attendance
+  att_shifts: [
+    { shiftId:'SHF-20250315-M', wardCode:'ICU-01', shiftType:'MORNING', shiftDate:'2025-03-15', totalStaff:5, syncedAt: new Date().toISOString(), status:'PULLED' },
+  ],
+
+  // B3 — Ministry of Health (report requests)
+  moh_reports: [],
+
+  nextIds: { emrAdm:1000, emrVital:2000, billing:3000, appt:4000, moh:5000 }
+};
+
+// Integration log
+const INT_LOG = [];
+let syncCount = 0;
+let activeSystemFilter = 'ALL';
+
+// System metadata
+const SYSTEMS = {
+  EMR:          { name:'EMR — תיק רפואי',       icon:'🏥', color:'#3b82f6' },
+  BILLING:      { name:'מערכת התחשבנות',          icon:'💰', color:'#10b981' },
+  APPOINTMENTS: { name:'זימון תורים',              icon:'📅', color:'#f59e0b' },
+  ATTENDANCE:   { name:'מערכת נוכחות',             icon:'⏱️', color:'#8b5cf6' },
+  MOH:          { name:'משרד הבריאות',             icon:'🏛️', color:'#ef4444' },
+};
+
+// ── Integration API call simulator ──────────────────────────
+function callExternalAPI({ system, method, path, request, processResponse }) {
+  const delay = 300 + Math.random() * 400;
+  const callId = `CALL-${Date.now()}`;
+
+  // Log as PENDING first
+  const entry = {
+    id: callId, system, method, path,
+    request: JSON.stringify(request, null, 2),
+    response: null, status: 'PENDING',
+    timestamp: new Date().toISOString()
+  };
+  INT_LOG.unshift(entry);
+  syncCount++;
+  document.getElementById('sync-badge').textContent = syncCount;
+  renderIntegrations();
+
+  // Simulate async response
+  setTimeout(() => {
+    try {
+      const response = processResponse(request);
+      entry.response = JSON.stringify(response, null, 2);
+      entry.status = response.responseInfo?.errorCode === '00' ? 'SUCCESS' : 'FAILED';
+    } catch(e) {
+      entry.response = JSON.stringify({ error: e.message }, null, 2);
+      entry.status = 'FAILED';
+    }
+    renderIntegrations();
+    if (document.getElementById('tab-integrations').style.display !== 'none') {
+      renderDbTable();
+    }
+  }, delay);
+}
+
+// ── B1: EMR ← Patient Admission/Discharge/Death ─────────────
+function syncToEMR_PatientEvent(admission, eventType) {
+  const patient = DB.patients.find(p => p.patientId === admission.patientId);
+  const doctor = DB.staff.find(s => s.staffId === admission.admittingDoctorId);
+
+  const request = {
+    eventType,
+    eventTimestamp: new Date().toISOString(),
+    hospitalId: 'HOS-TLV-001',
+    wardCode: DB.wards.find(w => w.wardId === admission.wardId)?.wardCode || 'ICU-01',
+    patient: {
+      externalEmrId: admission.externalEmrId,
+      idNumber: patient?.idNumber,
+      firstName: patient?.firstName,
+      lastName: patient?.lastName,
+      birthDate: patient?.birthDate,
+      gender: patient?.gender
+    },
+    admission: {
+      bedNumber: admission.bedNumber,
+      admissionDate: admission.admissionDate,
+      dischargeDate: admission.dischargeDate || null,
+      admittingDoctorId: `DOC-${admission.admittingDoctorId}`
+    }
+  };
+
+  callExternalAPI({
+    system: 'EMR', method: 'POST', path: '/api/v1/admissions/notify',
+    request,
+    processResponse: (req) => {
+      // Update EMR DB
+      const existing = EXT.emr_admissions.find(a => a.externalEmrId === req.patient.externalEmrId);
+      let emrAdmId = existing?.emrAdmissionId;
+
+      if (!existing) {
+        emrAdmId = EXT.nextIds.emrAdm++;
+        EXT.emr_admissions.push({
+          emrAdmissionId: emrAdmId,
+          externalEmrId: req.patient.externalEmrId,
+          admissionNumber: admission.admissionNumber,
+          patientIdNumber: req.patient.idNumber,
+          patientName: `${req.patient.firstName} ${req.patient.lastName}`,
+          eventType: req.eventType,
+          bedNumber: req.admission.bedNumber,
+          wardCode: req.wardCode,
+          admissionDate: req.admission.admissionDate,
+          dischargeDate: req.admission.dischargeDate,
+          status: eventType === 'DISCHARGE' ? 'DISCHARGED' : eventType === 'DECEASED' ? 'DECEASED' : 'ACTIVE',
+          syncedAt: new Date().toISOString(),
+          _isNew: true
+        });
+        // Also add to EMR patients
+        if (!EXT.emr_patients.find(p => p.idNumber === req.patient.idNumber)) {
+          EXT.emr_patients.push({
+            emrPatientId: emrAdmId,
+            idNumber: req.patient.idNumber,
+            firstName: req.patient.firstName,
+            lastName: req.patient.lastName,
+            birthDate: req.patient.birthDate,
+            gender: req.patient.gender,
+            externalEmrId: req.patient.externalEmrId,
+            createdAt: new Date().toISOString(),
+            _isNew: true
+          });
+        }
+      } else {
+        existing.eventType = req.eventType;
+        existing.dischargeDate = req.admission.dischargeDate;
+        existing.status = eventType === 'DISCHARGE' ? 'DISCHARGED' : 'ACTIVE';
+        existing.syncedAt = new Date().toISOString();
+        existing._isNew = true;
+      }
+
+      return {
+        admissionId: emrAdmId,
+        admissionNumber: admission.admissionNumber,
+        eventResult: existing ? 'UPDATED' : 'CREATED',
+        responseInfo: { errorCode: '00', errorDescription: 'success' }
+      };
+    }
+  });
+}
+
+// ── B2: EMR ← Vital Signs Batch ─────────────────────────────
+function syncToEMR_VitalSigns(admissionId, closedTaskId) {
+  const adm = DB.admissions.find(a => a.admissionId === admissionId);
+  const vitals = DB.vitalSigns.filter(v => v.admissionId === admissionId);
+  const closer = DB.staff.find(s => s.staffId === currentUser.staffId);
+
+  if (!vitals.length) return;
+
+  const request = {
+    externalEmrId: adm?.externalEmrId,
+    admissionNumber: adm?.admissionNumber,
+    taskId: closedTaskId,
+    closedBy: `DOC-${closer?.staffId}`,
+    closedAt: new Date().toISOString(),
+    vitalReadings: vitals.map(v => ({
+      readingId: v.vitalId,
+      measuredBy: `DOC-${v.measuredBy}`,
+      measuredAt: v.measuredAt,
+      temperature: v.temperature,
+      weight: v.weight,
+      height: v.height,
+      bloodPressureSys: v.bloodPressureSys,
+      bloodPressureDia: v.bloodPressureDia,
+      notes: v.notes
+    }))
+  };
+
+  callExternalAPI({
+    system: 'EMR', method: 'POST', path: '/api/v1/vitals/batch',
+    request,
+    processResponse: (req) => {
+      const saved = [];
+      req.vitalReadings.forEach(v => {
+        const emrId = EXT.nextIds.emrVital++;
+        EXT.emr_vitals.push({
+          emrVitalId: `EMR-VIT-${emrId}`,
+          readingId: v.readingId,
+          externalEmrId: req.externalEmrId,
+          admissionNumber: req.admissionNumber,
+          temperature: v.temperature,
+          weight: v.weight,
+          height: v.height,
+          bloodPressure: v.bloodPressureSys ? `${v.bloodPressureSys}/${v.bloodPressureDia}` : null,
+          measuredAt: v.measuredAt,
+          syncedAt: new Date().toISOString(),
+          _isNew: true
+        });
+        saved.push({ readingId: v.readingId, emrVitalId: `EMR-VIT-${emrId}`, savedAt: new Date().toISOString() });
+      });
+      return {
+        savedCount: saved.length, failedCount: 0,
+        savedReadings: saved, failedReadings: [],
+        responseInfo: { errorCode: '00', errorDescription: 'success' }
+      };
+    }
+  });
+}
+
+// ── B4: Billing ← Billable Task Closed ──────────────────────
+function syncToBilling(task) {
+  const adm = DB.admissions.find(a => a.admissionId === task.admissionId);
+  const billableTypes = ['BLOOD_TEST','ECG','PROCEDURE','MEDICATION'];
+  if (!billableTypes.includes(task.taskType)) return;
+
+  const request = {
+    admissionNumber: adm?.admissionNumber,
+    actions: [{
+      taskId: task.taskId,
+      taskType: task.taskType,
+      performedBy: `DOC-${currentUser.staffId}`,
+      performedAt: task.completedAt || new Date().toISOString(),
+      notes: task.notes || ''
+    }]
+  };
+
+  callExternalAPI({
+    system: 'BILLING', method: 'POST', path: '/api/v1/billing/actions/batch',
+    request,
+    processResponse: (req) => {
+      const billingId = `BIL-2025-${EXT.nextIds.billing++}`;
+      EXT.billing_actions.push({
+        billingId, admissionNumber: req.admissionNumber,
+        taskId: req.actions[0].taskId,
+        taskType: req.actions[0].taskType,
+        performedBy: req.actions[0].performedBy,
+        performedAt: req.actions[0].performedAt,
+        status: 'RECEIVED',
+        createdAt: new Date().toISOString(),
+        _isNew: true
+      });
+      return {
+        processedCount: 1,
+        billingResults: [{ taskId: req.actions[0].taskId, billingId, status: 'RECEIVED' }],
+        responseInfo: { errorCode: '00', errorDescription: 'success' }
+      };
+    }
+  });
+}
+
+// ── B5: Appointments ← Discharge ────────────────────────────
+function syncToAppointments(admission, followUp) {
+  const patient = DB.patients.find(p => p.patientId === admission.patientId);
+  const request = {
+    admissionNumber: admission.admissionNumber,
+    patientIdNumber: patient?.idNumber,
+    dischargeDate: admission.dischargeDate,
+    dischargedBy: `DOC-${currentUser.staffId}`,
+    followUpAppointments: followUp ? [{
+      speciality: followUp.speciality || 'GENERAL',
+      urgency: followUp.urgency || 'ROUTINE',
+      daysFromDischarge: followUp.days || 14,
+      notes: followUp.notes || ''
+    }] : []
+  };
+
+  callExternalAPI({
+    system: 'APPOINTMENTS', method: 'POST', path: '/api/v1/appointments/discharge-notify',
+    request,
+    processResponse: (req) => {
+      const notifId = `DIS-2025-${EXT.nextIds.appt++}`;
+      EXT.appt_discharges.push({
+        notificationId: notifId,
+        admissionNumber: req.admissionNumber,
+        patientIdNumber: req.patientIdNumber,
+        dischargeDate: req.dischargeDate,
+        followUpCount: req.followUpAppointments.length,
+        status: 'NOTIFIED',
+        createdAt: new Date().toISOString(),
+        _isNew: true
+      });
+      const scheduled = req.followUpAppointments.map(f => {
+        const apptId = `APT-2025-${EXT.nextIds.appt++}`;
+        const d = new Date();
+        d.setDate(d.getDate() + (f.daysFromDischarge || 14));
+        EXT.appt_followups.push({
+          appointmentId: apptId,
+          notificationId: notifId,
+          admissionNumber: req.admissionNumber,
+          speciality: f.speciality,
+          urgency: f.urgency,
+          scheduledDate: d.toISOString().split('T')[0],
+          status: 'SCHEDULED',
+          createdAt: new Date().toISOString(),
+          _isNew: true
+        });
+        return { speciality: f.speciality, appointmentId: apptId, scheduledDate: d.toISOString().split('T')[0], status: 'SCHEDULED' };
+      });
+      return {
+        notificationId: notifId, status: 'NOTIFIED',
+        scheduledAppointments: scheduled,
+        responseInfo: { errorCode: '00', errorDescription: 'success' }
+      };
+    }
+  });
+}
+
+// ── B6: Attendance → Shift Staff (pull on shift switch) ──────
+function pullFromAttendance(wardCode, shiftType) {
+  const request = { wardCode, shiftDate: new Date().toISOString().split('T')[0], shiftType };
+
+  callExternalAPI({
+    system: 'ATTENDANCE', method: 'GET',
+    path: `/api/v1/attendance/shift?wardCode=${wardCode}&shiftDate=${request.shiftDate}&shiftType=${shiftType}`,
+    request,
+    processResponse: (req) => {
+      const shiftStaff = DB.shiftStaff.filter(ss => ss.shiftId === 1).map(ss => {
+        const s = DB.staff.find(x => x.staffId === ss.staffId);
+        return { staffId: `DOC-${s.staffId}`, firstName: s.firstName, lastName: s.lastName,
+          role: s.role, zoneId: ss.zoneId, isManager: ss.isManager, checkIn: ss.checkIn };
+      });
+
+      const existing = EXT.att_shifts.find(s => s.shiftType === req.shiftType && s.shiftDate === req.shiftDate);
+      if (!existing) {
+        EXT.att_shifts.push({
+          shiftId: `SHF-${req.shiftDate.replace(/-/g,'')}-${req.shiftType[0]}`,
+          wardCode: req.wardCode, shiftType: req.shiftType, shiftDate: req.shiftDate,
+          totalStaff: shiftStaff.length, syncedAt: new Date().toISOString(), status: 'PULLED', _isNew: true
+        });
+      }
+
+      return {
+        shiftId: `SHF-${req.shiftDate.replace(/-/g,'')}-${req.shiftType[0]}`,
+        shiftType: req.shiftType, shiftDate: req.shiftDate, totalStaff: shiftStaff.length,
+        doctorsList: shiftStaff.filter(s => s.role.startsWith('DOCTOR') || s.role === 'SHIFT_MANAGER'),
+        nursesList: shiftStaff.filter(s => s.role === 'NURSE'),
+        responseInfo: { errorCode: '00', errorDescription: 'success' }
+      };
+    }
+  });
+}
+
+// ── B3: MOH Annual Report (on demand) ───────────────────────
+function generateMOHReport() {
+  const year = 2025;
+  const request = { hospitalId: 'HOS-TLV-001', wardCode: 'ICU-01', year, anonymize: false, page: 1, pageSize: 1000 };
+
+  callExternalAPI({
+    system: 'MOH', method: 'POST', path: '/api/v1/reports/admissions/annual',
+    request,
+    processResponse: (req) => {
+      const reportId = `RPT-${year}-${String(EXT.nextIds.moh++).padStart(5,'0')}`;
+      const admissions = DB.admissions;
+      const list = admissions.map(a => {
+        const p = DB.patients.find(x => x.patientId === a.patientId);
+        const vitals = DB.vitalSigns.filter(v => v.admissionId === a.admissionId);
+        const tasks = DB.tasks.filter(t => t.admissionId === a.admissionId);
+        return {
+          admissionNumber: a.admissionNumber,
+          admissionDate: a.admissionDate,
+          dischargeDate: a.dischargeDate,
+          admissionStatus: a.status,
+          patient: { idNumber: p?.idNumber, firstName: p?.firstName, lastName: p?.lastName, birthDate: p?.birthDate, gender: p?.gender },
+          vitalReadingsCount: vitals.length,
+          tasksSummary: { totalTasks: tasks.length, completedTasks: tasks.filter(t=>t.status==='DONE').length, cancelledTasks: tasks.filter(t=>t.status==='CANCELLED').length }
+        };
+      });
+      EXT.moh_reports.push({
+        reportId, generatedAt: new Date().toISOString(), year,
+        totalAdmissions: list.length, wardCode: req.wardCode,
+        anonymized: req.anonymize, status: 'GENERATED', _isNew: true
+      });
+      return {
+        reportId, generatedAt: new Date().toISOString(),
+        totalAdmissions: list.length, page: 1, totalPages: 1,
+        admissionsList: list,
+        responseInfo: { errorCode: '00', errorDescription: 'success' }
+      };
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// INTEGRATION TAB RENDERING
+// ═══════════════════════════════════════════════════════════
+function renderIntegrations() {
+  renderSystemCards();
+  renderIntegrationLog();
+  renderDbTable();
+}
+
+function renderSystemCards() {
+  const counts = {
+    EMR: EXT.emr_admissions.length + EXT.emr_vitals.length,
+    BILLING: EXT.billing_actions.length,
+    APPOINTMENTS: EXT.appt_discharges.length,
+    ATTENDANCE: EXT.att_shifts.length,
+    MOH: EXT.moh_reports.length,
+  };
+  const lastCall = {};
+  INT_LOG.forEach(e => { if (!lastCall[e.system]) lastCall[e.system] = e.status; });
+
+  document.getElementById('system-cards-grid').innerHTML = Object.entries(SYSTEMS).map(([key, sys]) => {
+    const status = lastCall[key] || 'IDLE';
+    const dotClass = status === 'SUCCESS' ? 'dot-online' : status === 'PENDING' ? 'dot-pending' : status === 'FAILED' ? 'dot-offline' : 'dot-online';
+    const pendingCount = INT_LOG.filter(e => e.system === key && e.status === 'PENDING').length;
+    return `<div class="system-card" onclick="filterBySystem('${key}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="system-icon">${sys.icon}</div>
+        <div><span class="system-status-dot ${dotClass}"></span><span style="font-size:10px;color:var(--text3)">${status}</span></div>
+      </div>
+      <div class="system-name" style="color:${sys.color}">${sys.name}</div>
+      <div class="system-count" style="color:${sys.color}">${counts[key]}</div>
+      <div class="system-sub">רשומות | ${INT_LOG.filter(e=>e.system===key).length} קריאות API${pendingCount ? ` | <span style="color:var(--warning)">${pendingCount} pending</span>` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function filterBySystem(sys) {
+  document.getElementById('int-filter-system').value = sys;
+  renderIntegrationLog();
+}
+
+function renderIntegrationLog() {
+  const sysFilt = document.getElementById('int-filter-system')?.value || 'ALL';
+  const statusFilt = document.getElementById('int-filter-status')?.value || 'ALL';
+
+  let logs = INT_LOG;
+  if (sysFilt !== 'ALL') logs = logs.filter(e => e.system === sysFilt);
+  if (statusFilt !== 'ALL') logs = logs.filter(e => e.status === statusFilt);
+
+  const container = document.getElementById('integration-log');
+  if (!container) return;
+
+  if (!logs.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📡</div>
+      <div class="empty-text">אין קריאות API עדיין</div>
+      <div class="empty-sub">בצע פעולות במערכת כדי לראות אינטגרציות</div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:center">
+        <button class="btn btn-secondary btn-sm" onclick="pullFromAttendance('ICU-01','MORNING')">⬇ משוך נוכחות</button>
+        <button class="btn btn-secondary btn-sm" onclick="generateMOHReport()">📊 דוח משרד הבריאות</button>
+      </div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="btn btn-secondary btn-sm" onclick="pullFromAttendance('ICU-01','MORNING')">⬇ משוך נוכחות</button>
+    <button class="btn btn-secondary btn-sm" onclick="generateMOHReport()">📊 דוח משב"ה</button>
+  </div>` + logs.map(e => {
+    const sys = SYSTEMS[e.system];
+    const methodClass = `method-${e.method.toLowerCase()}`;
+    const statusIcon = e.status === 'SUCCESS' ? '✅' : e.status === 'FAILED' ? '❌' : '⏳';
+    const statusColor = e.status === 'SUCCESS' ? 'var(--success)' : e.status === 'FAILED' ? 'var(--danger)' : 'var(--warning)';
+
+    return `<div class="log-entry ${e.status.toLowerCase()}">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+        <span>${sys?.icon}</span>
+        <span class="log-method ${methodClass}">${e.method}</span>
+        <span class="log-path">${e.path}</span>
+        <span style="margin-right:auto;font-size:11px;color:${statusColor}">${statusIcon} ${e.status}</span>
+        <span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${formatTime(e.timestamp)}</span>
+      </div>
+      <details>
+        <summary style="cursor:pointer;font-size:11px;color:var(--text3)">📤 Request payload</summary>
+        <div class="log-payload">${e.request}</div>
+      </details>
+      ${e.response ? `<details open>
+        <summary style="cursor:pointer;font-size:11px;color:var(--text3)">📥 Response</summary>
+        <div class="log-response ${e.status==='FAILED'?'err':''}">${e.response}</div>
+      </details>` : '<div style="font-size:11px;color:var(--warning);margin-top:6px">⏳ ממתין לתגובה...</div>'}
+    </div>`;
+  }).join('');
+}
+
+function renderDbTable() {
+  const tableId = document.getElementById('db-table-select')?.value || 'our_tasks';
+  const container = document.getElementById('db-table-content');
+  if (!container) return;
+
+  const tableConfigs = {
+    our_tasks: {
+      title: 'Task — מערכת ניהול משימות',
+      data: DB.tasks,
+      cols: ['taskId','taskType','priority','status','admissionId','assignedTo','requiresApproval','dueTime']
+    },
+    our_admissions: {
+      title: 'Admission',
+      data: DB.admissions,
+      cols: ['admissionId','admissionNumber','patientId','wardId','bedNumber','status','admissionDate','dischargeDate']
+    },
+    our_vitals: {
+      title: 'VitalSigns',
+      data: DB.vitalSigns,
+      cols: ['vitalId','admissionId','temperature','weight','height','bloodPressureSys','bloodPressureDia','measuredAt']
+    },
+    our_approvals: {
+      title: 'TaskAssignmentRequest',
+      data: DB.taskApprovalRequests,
+      cols: ['requestId','taskId','requestedDoctor','approvedDoctor','status','requestedAt','respondedAt']
+    },
+    our_patients: {
+      title: 'Patient',
+      data: DB.patients,
+      cols: ['patientId','idNumber','firstName','lastName','birthDate','gender','externalEmrId']
+    },
+    our_staff: {
+      title: 'Staff',
+      data: DB.staff,
+      cols: ['staffId','firstName','lastName','role','specialty','permissionLevel']
+    },
+    emr_admissions: {
+      title: 'EMR.Admissions — תיק רפואי',
+      data: EXT.emr_admissions,
+      cols: ['emrAdmissionId','admissionNumber','patientName','eventType','bedNumber','status','admissionDate','dischargeDate','syncedAt']
+    },
+    emr_vitals: {
+      title: 'EMR.VitalSigns',
+      data: EXT.emr_vitals,
+      cols: ['emrVitalId','readingId','admissionNumber','temperature','weight','bloodPressure','measuredAt','syncedAt']
+    },
+    emr_patients: {
+      title: 'EMR.Patients',
+      data: EXT.emr_patients,
+      cols: ['emrPatientId','idNumber','firstName','lastName','birthDate','gender','externalEmrId','createdAt']
+    },
+    billing_actions: {
+      title: 'Billing.Actions — התחשבנות',
+      data: EXT.billing_actions,
+      cols: ['billingId','admissionNumber','taskId','taskType','performedBy','performedAt','status','createdAt']
+    },
+    appt_discharges: {
+      title: 'Appointments.DischargeNotifications',
+      data: EXT.appt_discharges,
+      cols: ['notificationId','admissionNumber','patientIdNumber','dischargeDate','followUpCount','status','createdAt']
+    },
+    appt_followups: {
+      title: 'Appointments.FollowUps',
+      data: EXT.appt_followups,
+      cols: ['appointmentId','notificationId','admissionNumber','speciality','urgency','scheduledDate','status','createdAt']
+    },
+    att_shifts: {
+      title: 'Attendance.Shifts — נוכחות',
+      data: EXT.att_shifts,
+      cols: ['shiftId','wardCode','shiftType','shiftDate','totalStaff','status','syncedAt']
+    },
+    moh_reports: {
+      title: 'MOH.AnnualReports — משרד הבריאות',
+      data: EXT.moh_reports,
+      cols: ['reportId','year','wardCode','totalAdmissions','anonymized','status','generatedAt']
+    }
+  };
+
+  const config = tableConfigs[tableId];
+  if (!config) return;
+
+  if (!config.data.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:40px">
+      <div class="empty-icon">🗄️</div>
+      <div class="empty-text">${config.title}</div>
+      <div class="empty-sub">טבלה ריקה — בצע פעולות כדי לאכלס</div>
+    </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-bottom:8px">
+      📊 ${config.title} — ${config.data.length} רשומות
+    </div>
+    <div class="db-table-wrap">
+      <table>
+        <thead><tr>${config.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>${config.data.map(row => `
+          <tr class="${row._isNew ? 'new-row' : ''}">
+            ${config.cols.map(col => {
+              let val = row[col];
+              if (val === null || val === undefined) val = '<span style="color:var(--text3)">NULL</span>';
+              else if (typeof val === 'boolean') val = val ? '<span style="color:var(--success)">true</span>' : '<span style="color:var(--danger)">false</span>';
+              else if (String(val).includes('T') && String(val).includes(':') && String(val).length > 15) val = `<span style="font-size:10px">${formatTime(val)}</span>`;
+              return `<td>${val}</td>`;
+            }).join('')}
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function clearIntegrationLog() {
+  INT_LOG.length = 0;
+  syncCount = 0;
+  document.getElementById('sync-badge').textContent = '0';
+  renderIntegrations();
+}
+
+// ═══════════════════════════════════════════════════════════
+// HOOK INTO EXISTING API FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+const _origAdmit = apiAdmitPatient;
+apiAdmitPatient = function() {
+  _origAdmit();
+  // After admit, sync to EMR — find latest admission
+  setTimeout(() => {
+    const latest = DB.admissions[DB.admissions.length - 1];
+    if (latest && latest.status === 'ACTIVE') {
+      syncToEMR_PatientEvent(latest, 'ADMISSION');
+    }
+  }, 100);
+};
+
+const _origDischarge = apiDischarge;
+apiDischarge = function() {
+  const adm = DB.admissions.find(a => a.admissionId === currentAdmissionId);
+  _origDischarge();
+  if (adm) {
+    const followupOn = document.getElementById('discharge-followup').value === 'true';
+    setTimeout(() => {
+      syncToEMR_PatientEvent(adm, 'DISCHARGE');
+      const followUp = followupOn ? {
+        speciality: document.getElementById('followup-spec').value || 'GENERAL',
+        urgency: document.getElementById('followup-urgency').value,
+        days: 14,
+        notes: document.getElementById('followup-notes').value
+      } : null;
+      syncToAppointments(adm, followUp);
+    }, 150);
+  }
+};
+
+const _origUpdateStatus = apiUpdateStatus;
+apiUpdateStatus = function() {
+  const t = DB.tasks.find(x => x.taskId === currentTaskId);
+  const newStatus = document.getElementById('new-status').value;
+  _origUpdateStatus();
+  if (t && newStatus === 'DONE') {
+    setTimeout(() => {
+      // B2: sync vitals if task is VITAL_SIGNS
+      if (t.taskType === 'VITAL_SIGNS') {
+        syncToEMR_VitalSigns(t.admissionId, t.taskId);
+      }
+      // B4: sync to billing for billable types
+      syncToBilling({ ...t, status: 'DONE', completedAt: new Date().toISOString() });
+    }, 200);
+  }
+};
+
+// Update switchTab to render integrations
+const _origSwitch = switchTab;
+switchTab = function(tabId, btn) {
+  _origSwitch(tabId, btn);
+  if (tabId === 'integrations') renderIntegrations();
+};
+
+// On login, pull attendance data
+const _origLogin = doLogin;
+doLogin = function() {
+  _origLogin();
+  // Seed initial EMR data for existing admissions
+  setTimeout(() => {
+    DB.admissions.forEach(adm => syncToEMR_PatientEvent(adm, 'ADMISSION'));
+    DB.vitalSigns.length && DB.admissions.forEach(adm => {
+      const vitals = DB.vitalSigns.filter(v => v.admissionId === adm.admissionId);
+      if (vitals.length) syncToEMR_VitalSigns(adm.admissionId, null);
+    });
+    pullFromAttendance('ICU-01', 'MORNING');
+  }, 800);
+};
+
+initLogin();
+</script>
+</body>
+</html>
